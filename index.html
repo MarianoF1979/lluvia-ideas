@@ -17,7 +17,7 @@ const CONFIG = {
   api: 'https://script.google.com/macros/s/AKfycbxuFic48cxViGEG7hSvkjCvttEK5eXZDnMN5MN4icoBFNvBPxIFjyRT9tz6llyilcATnQ/exec',
   marca: 'MAGNA',
   limite: 280,
-  intervalo: 3000
+  intervalo: 4000
 };
 </script>
 <style>
@@ -200,6 +200,13 @@ button{cursor:pointer}
 .pill{padding:3px 9px;border-radius:99px;background:var(--sup-2);border:1px solid var(--borde)}
 .pill.abierto{color:var(--vivo)}
 .pill.cerrado{color:var(--error)}
+.pill.pronto{color:var(--error);border-color:currentColor}
+.cupo{display:flex;gap:10px 28px;flex-wrap:wrap;align-items:center;background:var(--sup);border:1px solid var(--borde);border-radius:18px;padding:14px 18px;margin-bottom:16px;font-size:14.5px;font-weight:600;color:var(--tinta-2)}
+.cupo b{color:var(--tinta);font-weight:800}
+.cupo p{margin:0;flex-basis:100%;font-weight:500;font-size:13.5px;line-height:1.45}
+.vercl{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;font-weight:600;color:var(--tinta-2);cursor:pointer}
+.vercl input{width:18px;height:18px;accent-color:var(--marca)}
+.privado{font-size:12px;font-weight:600;color:var(--tinta-2);line-height:1.35;padding:6px 4px 0}
 .nada{background:var(--sup);border:2px dashed var(--borde);border-radius:20px;padding:36px;text-align:left}
 .nada h3{margin:0 0 6px}
 .nada p{margin:0 0 16px;color:var(--tinta-2)}
@@ -324,6 +331,7 @@ const IC = {
   luna: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',
   llave: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
   volver: '<path d="M15 18 9 12l6-6"/>',
+  bajar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   varita: '<path d="M15 4V2M15 10V8M11 6H9M21 6h-2M18 3l-1.5 1.5M18 9l-1.5-1.5M3 21l11-11"/>'
 };
 const COLORES = { amarillo: 'var(--amarillo)', rosa: 'var(--rosa)', celeste: 'var(--celeste)', verde: 'var(--verde)', lila: 'var(--lila)', naranja: 'var(--naranja)' };
@@ -374,7 +382,7 @@ const Demo = {
       const v = d.v[t.id] || (this.tocar(d, t.id), this.guardar(d), d.v[t.id]);
       if (p.v && p.v === v) return { ok: true, same: true, v };
       const adm = this.admin(p.clave);
-      return { ok: true, v, tablero: { id: t.id, pregunta: t.pregunta, categorias: t.categorias, votos: t.votos, estado: t.estado },
+      return { ok: true, v, admin: adm, tablero: { id: t.id, pregunta: t.pregunta, categorias: t.categorias, votos: t.votos, estado: t.estado },
         ideas: d.ideas.filter(i => i.t === t.id && (adm || !i.h)).map(i => { const o = { id: i.id, x: i.x, a: i.a, k: i.k, vs: i.vs, f: i.f, c: i.c }; if (adm) o.h = !!i.h; return o; }) };
     }
     return { ok: false, error: 'Acción desconocida' };
@@ -423,6 +431,7 @@ const Demo = {
 const API = {
   async get(p) {
     if (DEMO) return Demo.get(p);
+    if (p.clave) return this.post(p); // la clave nunca viaja en la dirección
     const u = new URL(CONFIG.api);
     for (const [k, v] of Object.entries(p)) if (v != null && v !== '') u.searchParams.set(k, v);
     const r = await fetch(u.toString(), { cache: 'no-store' });
@@ -430,6 +439,7 @@ const API = {
   },
   async post(b) {
     if (DEMO) return Demo.post(b);
+    if (b.clave) b = { ...b, disp: S.disp };
     const r = await fetch(CONFIG.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
     return r.json();
   }
@@ -438,10 +448,11 @@ const API = {
 /* ======================= estado ======================= */
 const S = {
   cid: ls.get('li-cid', null) || (() => { const c = azar(12); ls.set('li-cid', c); return c; })(),
+  disp: ls.get('li-disp', null) || (() => { const c = azar(20); ls.set('li-disp', c); return c; })(), // identifica este equipo ante el servidor; no se muestra a nadie
   nombre: ls.get('li-nombre', ''),
   clave: ls.get('li-clave', '') || '',
   t: null, tablero: null, ideas: new Map(), v: null, primera: true, error: null,
-  orden: 'recientes', filtro: '', cat: ls.get('li-cat', ''), facil: false,
+  orden: 'recientes', filtro: '', cat: ls.get('li-cat', ''), facil: false, quieto: 0,
   enviando: false, conexion: true, temp: 0, gen: 0
 };
 const app = $('#app'), capa = $('#capa');
@@ -463,10 +474,12 @@ function irA(t, extra) {
   const u = new URL(location.href); u.search = '';
   if (t) u.searchParams.set('t', t);
   if (extra) for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v);
+  RUTA = u.search;
   try { history.pushState({}, '', u.toString()); } catch {}
   ruta();
 }
-window.addEventListener('popstate', ruta);
+let RUTA = location.search;
+window.addEventListener('popstate', () => { RUTA = location.search; ruta(); });
 function ruta() {
   pararSondeo();
   proyectar(false, true);
@@ -474,7 +487,7 @@ function ruta() {
   document.body.classList.remove('con-caja');
   document.querySelector('.caja')?.remove();
   S.t = null;
-  const p = new URLSearchParams(location.search);
+  const p = new URLSearchParams(RUTA);
   const t = (p.get('t') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   $('#chip-codigo').hidden = true;
   if (t) return abrirTablero(t);
@@ -537,18 +550,19 @@ function login(despues) {
   const err = h('div', { class: 'err', hidden: true });
   const clave = h('input', { class: 'campo', type: 'password', placeholder: 'Tu clave de facilitador', autocomplete: 'current-password', 'aria-label': 'Clave de facilitador' });
   const btn = h('button', { class: 'btn', type: 'submit', text: 'Entrar' });
+  const ver = h('label', { class: 'vercl' }, h('input', { type: 'checkbox', onchange: e => { clave.type = e.target.checked ? 'text' : 'password'; } }), 'Mostrar la clave');
   ventana(h('form', { onsubmit: async e => {
     e.preventDefault(); btn.disabled = true; err.hidden = true;
     try {
-      const r = await API.post({ a: 'login', clave: clave.value });
-      if (!r.ok) throw new Error(r.error);
-      S.clave = clave.value; ls.set('li-clave', S.clave); cerrarVentana();
+      const r = await API.post({ a: 'login', clave: clave.value.trim() });
+      if (!r.ok) { err.hidden = false; err.textContent = r.error === 'Clave incorrecta' ? 'Esa clave no es correcta. Revísala e inténtalo otra vez.' : r.error; btn.disabled = false; return; }
+      S.clave = clave.value.trim(); ls.set('li-clave', S.clave); cerrarVentana();
       if (typeof despues === 'function') despues(); else irA('', { panel: '' });
-    } catch (x) { err.hidden = false; err.textContent = x.message === 'Clave incorrecta' ? 'Esa clave no es correcta. Revísala e inténtalo otra vez.' : 'No se pudo conectar. Revisa tu internet.'; btn.disabled = false; }
+    } catch (x) { err.hidden = false; err.textContent = 'No se pudo conectar. Revisa tu internet.'; btn.disabled = false; }
   } },
     h('h2', { text: 'Entrar como facilitador' }),
-    h('p', { class: 'sub', text: DEMO ? 'Estás en modo demo: la clave es «demo».' : 'Es la clave que pusiste en el archivo Codigo.gs.' }),
-    clave, err, h('div', { class: 'pie-v' }, h('button', { class: 'btn sec', type: 'button', text: 'Cancelar', onclick: cerrarVentana }), btn)));
+    h('p', { class: 'sub', text: DEMO ? 'Estás en modo demo: la clave es «demo».' : 'Escribe la clave personal que recibiste. No la compartas: funciona en un máximo de 2 dispositivos.' }),
+    clave, ver, err, h('div', { class: 'pie-v' }, h('button', { class: 'btn sec', type: 'button', text: 'Cancelar', onclick: cerrarVentana }), btn)));
 }
 function salirFacilitador() { S.clave = ''; ls.del('li-clave'); irA(''); }
 
@@ -556,19 +570,30 @@ function salirFacilitador() { S.clave = ''; ls.del('li-clave'); irA(''); }
 async function panel() {
   document.title = 'Mis tableros · Lluvia de ideas';
   const lista = h('div', { class: 'lista' }, h('p', { text: 'Cargando tus tableros…', style: 'color:var(--tinta-2)' }));
+  const cupo = h('div', { class: 'cupo', hidden: true }), titulo = h('h1', { text: 'Mis tableros' });
   app.replaceChildren(h('section', { class: 'admin' },
     h('div', { class: 'tope' },
-      h('div', null, h('h1', { text: 'Mis tableros' }), h('p', { text: 'Cada tablero es una pregunta con su propio link para compartir.' })),
+      h('div', null, titulo, h('p', { text: 'Cada tablero es una pregunta con su propio link para compartir.' })),
       h('div', { class: 'controles' },
         h('button', { class: 'btn sec', type: 'button', onclick: salirFacilitador, text: 'Cerrar sesión' }),
         h('button', { class: 'btn', type: 'button', onclick: () => editor() }, svg(IC.mas), 'Crear tablero'))),
-    lista));
+    cupo, lista));
   let r;
   try { r = await API.get({ a: 'tableros', clave: S.clave }); } catch { r = { ok: false, error: 'red' }; }
   if (!r.ok) {
-    if (r.error === 'Clave incorrecta') { salirFacilitador(); return; }
+    if (r.acceso || r.error === 'Clave incorrecta') { salirFacilitador(); aviso(r.error === 'Clave incorrecta' ? 'Tu clave cambió. Entra con la nueva.' : r.error); return; }
     lista.replaceChildren(h('div', { class: 'nada' }, h('h3', { text: 'No pudimos cargar tus tableros' }), h('p', { text: 'Revisa tu conexión a internet y vuelve a intentarlo.' }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: panel })));
     return;
+  }
+  if (r.nombre) titulo.textContent = `Tableros de ${r.nombre}`;
+  if (r.limites) {
+    const l = r.limites, quedan = Math.max(0, l.porDia - l.hoy);
+    cupo.hidden = false;
+    cupo.replaceChildren(...[
+      h('span', null, 'Hoy puedes crear ', h('b', { text: quedan === 1 ? '1 tablero más' : `${quedan} tableros más` })),
+      h('span', null, 'Abiertos: ', h('b', { text: `${l.abiertos} de ${l.maxAbiertos}` })),
+      l.vence ? h('span', null, 'Tu acceso vence el ', h('b', { text: l.vence })) : null,
+      h('p', { text: 'Tu clave es personal e intransferible. Cada tablero muestra tu nombre y se borra solo a los 60 días, así que descarga antes las ideas que quieras guardar.' })].filter(Boolean));
   }
   if (!r.tableros.length) {
     lista.replaceChildren(h('div', { class: 'nada' }, h('h3', { text: 'Todavía no tienes tableros' }),
@@ -580,7 +605,9 @@ async function panel() {
     h('div', { class: 'mini', style: `background:${colorDe((t.categorias[0] || {}).c)}`, 'aria-hidden': 'true', text: String(t.n) }),
     h('div', null, h('h3', { text: t.pregunta }),
       h('div', { class: 'meta' }, h('span', { class: 'pill' }, 'Código ', h('b', { text: t.id })), h('span', { class: 'pill', text: t.n === 1 ? '1 idea' : `${t.n} ideas` }),
-        h('span', { class: 'pill ' + t.estado, text: t.estado === 'cerrado' ? 'Cerrado' : 'Abierto' }), h('span', { class: 'pill', text: `Creado ${hace(t.creado)}` }))),
+        h('span', { class: 'pill ' + t.estado, text: t.estado === 'cerrado' ? 'Cerrado' : 'Abierto' }), h('span', { class: 'pill', text: `Creado ${hace(t.creado)}` }),
+        r.admin && t.docente ? h('span', { class: 'pill', text: `De ${t.docente}` }) : null,
+        t.borra != null ? h('span', { class: 'pill' + (t.borra <= 7 ? ' pronto' : ''), text: t.borra <= 0 ? 'Se borra hoy' : t.borra === 1 ? 'Se borra mañana' : `Se borra en ${t.borra} días` }) : null)),
     h('div', { class: 'acciones' },
       h('button', { class: 'btn sec chico', type: 'button', onclick: async () => { aviso(await copiar(linkDe(t.id)) ? 'Link copiado. Pégalo en el chat de la clase.' : 'No se pudo copiar el link.'); } }, svg(IC.link), 'Copiar link'),
       h('button', { class: 'btn sec chico', type: 'button', 'aria-label': 'Borrar tablero', title: 'Borrar tablero', onclick: () => confirmar('¿Borrar este tablero?', `Se borran la pregunta y sus ${t.n} ideas. No se puede deshacer.`, async () => { const x = await API.post({ a: 'borrarTablero', clave: S.clave, t: t.id }); aviso(x.ok ? 'Tablero borrado.' : x.error); panel(); }, 'Borrar tablero', true) }, svg(IC.basura)),
@@ -644,7 +671,7 @@ let sondeoT = null, relojT = null;
 function pararSondeo() { clearTimeout(sondeoT); sondeoT = null; clearInterval(relojT); relojT = null; }
 
 function abrirTablero(t) {
-  S.t = t; S.tablero = null; S.ideas = new Map(); S.v = null; S.primera = true; S.error = null; S.filtro = ''; S.reintentos = 0;
+  S.t = t; S.tablero = null; S.ideas = new Map(); S.v = null; S.primera = true; S.error = null; S.filtro = ''; S.reintentos = 0; S.quieto = 0;
   notasEl.clear(); EL = {};
   S.facil = !!S.clave;
   app.replaceChildren(h('section', { class: 'tablero' }, h('p', { style: 'color:var(--tinta-2);font-weight:600;padding:30px 0', text: 'Abriendo el tablero…' })));
@@ -660,27 +687,30 @@ async function sondear(ya) {
     const r = await API.get({ a: 'tablero', t, v: ya ? '' : S.v, clave: S.facil ? S.clave : '' });
     if (t !== S.t || mi !== S.gen) return;
     if (!r.ok) {
-      if (!S.tablero) { noExiste(r.error); return; }
+      if (!S.tablero || /^No existe un tablero/.test(r.error)) { noExiste(); return; }
       throw new Error(r.error);
     }
     S.conexion = true;
-    if (!r.same) recibir(r);
+    if (r.admin != null && r.admin !== S.facil) { S.facil = r.admin; if (S.tablero && r.same) armarTablero(); }
+    if (r.same) S.quieto++; else { S.quieto = 0; recibir(r); }
     marcarConexion();
   } catch (e) {
     if (mi !== S.gen) return;
     S.conexion = false; marcarConexion();
     if (!S.tablero) { if (!S.reintentos) S.reintentos = 0; if (++S.reintentos > 2) return sinConexion(); }
   }
-  const espera = document.hidden ? 12000 : CONFIG.intervalo;
+  // si nadie escribe durante un rato, pregunta con menos frecuencia
+  const espera = document.hidden ? 15000 : S.quieto > 20 ? CONFIG.intervalo * 2 : CONFIG.intervalo;
   sondeoT = setTimeout(sondear, espera);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.t && sondeoT) sondear(); });
 
-function noExiste(msg) {
+function noExiste() {
   pararSondeo();
+  document.body.classList.remove('con-caja'); document.querySelector('.caja')?.remove(); $('#chip-codigo').hidden = true;
   app.replaceChildren(h('section', { class: 'inicio' }, h('div', null,
     h('h1', { text: 'No encontramos ese tablero' }),
-    h('p', { class: 'bajada', text: `Revisa que el código ${S.t} esté bien escrito o pide un link nuevo al facilitador.` }),
+    h('p', { class: 'bajada', text: `Revisa que el código ${S.t} esté bien escrito. Si ya lo habías usado, puede que el facilitador lo haya borrado: pídele un link nuevo.` }),
     h('button', { class: 'btn', type: 'button', text: 'Escribir otro código', onclick: () => irA('') }))));
 }
 function sinConexion() {
@@ -693,14 +723,14 @@ function sinConexion() {
 
 function recibir(r) {
   S.v = r.v;
-  const antes = S.tablero ? JSON.stringify([S.tablero.pregunta, S.tablero.categorias, S.tablero.votos, S.tablero.estado]) : '';
+  const antes = S.tablero ? JSON.stringify([S.tablero.pregunta, S.tablero.categorias, S.tablero.votos, S.tablero.estado, S.facilPintado]) : '';
   S.tablero = r.tablero;
   const nuevos = new Map(r.ideas.map(i => [i.id, i]));
   // conservar las ideas propias que aún se están enviando
   for (const [id, i] of S.ideas) if (i._tmp && !nuevos.has(id)) nuevos.set(id, i);
   const llegadas = S.primera ? new Set() : new Set([...nuevos.keys()].filter(id => !S.ideas.has(id)));
   S.ideas = nuevos;
-  const ahora = JSON.stringify([r.tablero.pregunta, r.tablero.categorias, r.tablero.votos, r.tablero.estado]);
+  const ahora = JSON.stringify([r.tablero.pregunta, r.tablero.categorias, r.tablero.votos, r.tablero.estado, S.facil]);
   if (!$('.tablero .pared, .tablero .columnas') || antes !== ahora) armarTablero();
   pintarNotas(llegadas);
   S.primera = false;
@@ -711,7 +741,7 @@ function armarTablero() {
   const tb = S.tablero;
   document.title = tb.pregunta + ' · Lluvia de ideas';
   $('#chip-codigo').hidden = false; $('#chip-codigo-txt').textContent = tb.id;
-  EL = {};
+  EL = {}; S.facilPintado = S.facil;
   EL.vivo = h('span', { class: 'vivo' }, h('i'), h('span', { text: 'En vivo' }));
   EL.cuenta = h('span', { class: 'dato' });
   EL.personas = h('span', { class: 'dato' });
@@ -728,6 +758,7 @@ function armarTablero() {
       ? h('button', { class: 'btn sec chico', type: 'button', onclick: () => cambiarEstado('abierto') }, svg(IC.abierto), 'Abrir tablero')
       : h('button', { class: 'btn sec chico', type: 'button', onclick: () => confirmar('¿Cerrar el tablero?', 'Las ideas siguen a la vista, pero nadie podrá escribir ni votar hasta que lo vuelvas a abrir.', () => cambiarEstado('cerrado'), 'Cerrar tablero') }, svg(IC.candado), 'Cerrar tablero'),
     h('button', { class: 'btn sec chico', type: 'button', onclick: () => confirmar('¿Borrar todas las ideas?', 'El tablero queda vacío, con la misma pregunta y el mismo link. No se puede deshacer.', async () => { const r = await API.post({ a: 'limpiar', clave: S.clave, t: tb.id }); aviso(r.ok ? 'Tablero vacío, listo para empezar.' : r.error); sondear(true); }, 'Borrar todas', true) }, svg(IC.escoba), 'Vaciar'),
+    h('button', { class: 'btn sec chico', type: 'button', onclick: descargar }, svg(IC.bajar), 'Descargar ideas'),
     DEMO ? h('button', { class: 'btn sec chico', type: 'button', onclick: simular }, svg(IC.varita), 'Simular participantes') : null,
     h('span', { style: 'flex:1' }),
     h('button', { class: 'btn sec chico', type: 'button', text: 'Mis tableros', onclick: () => irA('', { panel: '' }) })) : null;
@@ -738,7 +769,7 @@ function armarTablero() {
     facil, unete,
     h('div', { class: 'cabeza' },
       h('div', { class: 'preg' }, h('h1', { text: tb.pregunta }),
-        h('div', { class: 'estado' }, EL.vivo, EL.cuenta, EL.personas, tb.estado === 'cerrado' ? h('span', { class: 'cerrado-aviso' }, 'Tablero cerrado') : null)),
+        h('div', { class: 'estado' }, EL.vivo, tb.docente ? h('span', { class: 'dato', style: 'font-weight:800;color:var(--marca)', text: `Tablero de ${tb.docente}` }) : null, EL.cuenta, EL.personas, tb.estado === 'cerrado' ? h('span', { class: 'cerrado-aviso' }, 'Tablero cerrado') : null)),
       h('div', { class: 'controles' }, orden)),
     EL.filtros, EL.pared));
   armarCaja();
@@ -746,6 +777,22 @@ function armarTablero() {
 
 function cambiarEstado(estado) {
   return API.post({ a: 'estado', clave: S.clave, t: S.t, estado }).then(r => { aviso(r.ok ? (estado === 'cerrado' ? 'Tablero cerrado. Ya no se reciben ideas.' : 'Tablero abierto. Ya pueden escribir.') : r.error); sondear(true); });
+}
+
+/* descargar las ideas en una tabla que abre Excel */
+function tablaIdeas() {
+  const celda = x => { x = String(x ?? ''); if (/^[=+\-@\t]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
+  const cats = S.tablero.categorias;
+  const filas = [['Idea', 'Autor', ...(cats.length ? ['Categoría'] : []), 'Votos', 'Fecha', 'Oculta']];
+  for (const i of [...S.ideas.values()].filter(x => !x._tmp).sort((a, b) => a.f - b.f)) filas.push([i.x, i.a || 'Anónimo', ...(cats.length ? [(cats.find(c => c.k === catDe(i)) || {}).n] : []), i.vs.length, new Date(i.f).toLocaleString('es-EC'), i.h ? 'Sí' : 'No']);
+  return '\ufeff' + filas.map(f => f.map(celda).join(';')).join('\r\n');
+}
+function descargar() {
+  if (!S.ideas.size) { aviso('Todavía no hay ideas para descargar.'); return; }
+  const url = URL.createObjectURL(new Blob([tablaIdeas()], { type: 'text/csv;charset=utf-8' }));
+  const a = h('a', { href: url, download: `Lluvia de ideas ${S.t}.csv` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+  aviso('Ideas descargadas. Ábrelas con Excel.');
 }
 
 function marcarConexion() {
@@ -891,7 +938,8 @@ function armarCaja() {
   const btn = h('button', { class: 'btn enviar', type: 'submit', 'aria-label': 'Enviar idea' }, svg(IC.enviar), h('span', { text: 'Enviar' }));
   const form = h('form', { onsubmit: e => { e.preventDefault(); enviar(ta, nombre, btn, ajustar); } },
     h('div', { class: 'arriba' }, nombre, cats),
-    h('div', { class: 'escribe' }, area, btn));
+    h('div', { class: 'escribe' }, area, btn),
+    h('div', { class: 'privado', text: 'Todo el grupo lee lo que escribes. No pongas datos personales ni nombres completos de estudiantes.' }));
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); form.requestSubmit(); } });
   document.body.append(h('div', { class: 'caja' }, h('div', { class: 'in' }, form)));
   if (previo) ajustar();
