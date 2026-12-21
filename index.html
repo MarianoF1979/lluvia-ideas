@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lluvia de ideas en vivo</title>
+<meta name="description" content="Escribe tu idea y mírala aparecer en la pizarra de la clase, en vivo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+<script>
+/* ======================= CONFIGURACIÓN =======================
+   api: pega aquí la URL de tu aplicación web de Apps Script (termina en /exec).
+        Si la dejas vacía, la página funciona en MODO DEMO (solo en este navegador).
+   marca: el nombre que aparece arriba a la izquierda.                          */
+const CONFIG = {
+  api: 'https://script.google.com/macros/s/AKfycbxuFic48cxViGEG7hSvkjCvttEK5eXZDnMN5MN4icoBFNvBPxIFjyRT9tz6llyilcATnQ/exec',
+  marca: 'MAGNA',
+  limite: 280,
+  intervalo: 3000
+};
+</script>
+<style>
+:root{
+  --tinta:#23214A; --tinta-2:#5A5784; --marca:#4C429B; --marca-2:#3B3380; --vivo:#1F9D63;
+  --fondo:#EDF0F7; --linea:rgba(76,66,155,.07); --linea-2:rgba(76,66,155,.13);
+  --sup:#FFFFFF; --sup-2:#F6F5FC; --borde:#DFDCF0; --sombra:0 1px 2px rgba(35,33,74,.08),0 8px 24px -12px rgba(35,33,74,.25);
+  --amarillo:#FFE97A; --rosa:#FFC9DE; --celeste:#BFE3FF; --verde:#C8F0CB; --lila:#DDD3FF; --naranja:#FFD3A9;
+  --papel-txt:#2A2740; --error:#C2413B;
+  --mano:'Patrick Hand','Segoe Print','Bradley Hand',cursive;
+  --ui:'Montserrat',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --r:14px;
+}
+[data-tema="oscuro"]{
+  --tinta:#EEEDFB; --tinta-2:#A9A6CF; --marca:#9C92F2; --marca-2:#B3AAF7; --vivo:#43C58A;
+  --fondo:#17162E; --linea:rgba(255,255,255,.035); --linea-2:rgba(255,255,255,.07);
+  --sup:#22203F; --sup-2:#2A2750; --borde:#38355F; --sombra:0 1px 2px rgba(0,0,0,.3),0 10px 30px -12px rgba(0,0,0,.6);
+  --error:#FF8A84;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{
+  font-family:var(--ui); color:var(--tinta); min-height:100vh; min-height:100dvh;
+  background-color:var(--fondo);
+  background-image:linear-gradient(var(--linea-2) 1px,transparent 1px),linear-gradient(90deg,var(--linea-2) 1px,transparent 1px),linear-gradient(var(--linea) 1px,transparent 1px),linear-gradient(90deg,var(--linea) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--marca);outline-offset:2px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- barra superior ---------- */
+.barra{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px clamp(14px,3vw,32px);background:color-mix(in srgb,var(--fondo) 82%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--tinta);font-weight:800;letter-spacing:.02em;background:none;border:0;padding:0}
+.logo .gota{width:30px;height:30px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:var(--marca);display:grid;place-items:center}
+.logo .gota i{transform:rotate(45deg);width:10px;height:10px;border-radius:50%;background:var(--amarillo)}
+.logo small{font-weight:600;color:var(--tinta-2);letter-spacing:0}
+.barra .esp{flex:1}
+.codigo{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:7px 12px;border-radius:99px;background:var(--sup);border:1px solid var(--borde)}
+.codigo b{letter-spacing:.12em;color:var(--marca)}
+.icono{width:40px;height:40px;border-radius:12px;border:1px solid var(--borde);background:var(--sup);display:grid;place-items:center;color:var(--tinta)}
+.icono svg{width:20px;height:20px}
+
+/* ---------- botones ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:11px 18px;font-weight:700;font-size:15px;border:1px solid transparent;background:var(--marca);color:#fff;transition:transform .12s,background .15s}
+[data-tema="oscuro"] .btn{color:#17162E}
+.btn:hover{background:var(--marca-2)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sec{background:var(--sup);color:var(--tinta);border-color:var(--borde)}
+.btn.sec:hover{background:var(--sup-2)}
+.btn.peligro{background:var(--error);color:#fff}
+.btn.chico{padding:8px 12px;font-size:14px;border-radius:10px}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* ---------- inicio ---------- */
+.inicio{max-width:1080px;margin:0 auto;padding:clamp(24px,6vw,72px) clamp(16px,4vw,32px) 64px;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(24px,5vw,64px);align-items:center}
+.inicio h1{font-size:clamp(38px,6vw,68px);line-height:1;max-width:12ch;margin:0 0 18px;letter-spacing:-.025em;font-weight:800}
+.inicio p.bajada{font-size:clamp(17px,2vw,20px);line-height:1.5;color:var(--tinta-2);margin:0 0 28px;max-width:34ch}
+.paneles{display:grid;gap:16px}
+.panel{background:var(--sup);border:1px solid var(--borde);border-radius:20px;padding:22px;box-shadow:var(--sombra)}
+.panel h2{font-size:18px;margin:0 0 4px}
+.panel p{margin:0 0 14px;color:var(--tinta-2);font-size:14.5px;line-height:1.45}
+.fila{display:flex;gap:10px}
+.campo{width:100%;border:1.5px solid var(--borde);background:var(--sup-2);border-radius:12px;padding:12px 14px;font-size:16px;outline:none;transition:border-color .15s}
+.campo:focus{border-color:var(--marca)}
+.campo.codigo-in{text-transform:uppercase;letter-spacing:.25em;font-weight:800;font-size:20px}
+.muestra{position:relative;height:300px}
+.muestra .nota{position:absolute;width:210px}
+.err{color:var(--error);font-size:14px;margin-top:8px;font-weight:600}
+
+/* ---------- tablero ---------- */
+.tablero{padding:8px clamp(14px,3vw,32px) 220px;max-width:1600px;margin:0 auto}
+.cabeza{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin:10px 0 18px}
+.cabeza .preg{flex:1 1 520px;min-width:0}
+.preg h1{font-size:clamp(26px,3.6vw,44px);line-height:1.08;margin:0;letter-spacing:-.02em;font-weight:800;max-width:30ch;text-wrap:balance}
+.estado{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--tinta-2);font-size:14.5px;font-weight:600}
+.vivo{display:inline-flex;align-items:center;gap:7px;color:var(--vivo)}
+.vivo i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:latido 2s infinite}
+.vivo.off{color:var(--tinta-2)}
+.vivo.off i{animation:none}
+@keyframes latido{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--vivo) 50%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.dato{padding:4px 10px;border-radius:99px;background:var(--sup);border:1px solid var(--borde)}
+.cerrado-aviso{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--error) 14%,var(--sup));color:var(--error)}
+.controles{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;background:var(--sup);border:1px solid var(--borde);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:9px;font-weight:700;font-size:14px;color:var(--tinta-2)}
+.seg button[aria-pressed="true"]{background:var(--marca);color:#fff}
+[data-tema="oscuro"] .seg button[aria-pressed="true"]{color:#17162E}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--borde);background:var(--sup);border-radius:99px;padding:7px 14px;font-weight:700;font-size:14px}
+.chip i{width:12px;height:12px;border-radius:4px;flex:none}
+.chip[aria-pressed="true"]{border-color:var(--tinta);box-shadow:inset 0 0 0 1px var(--tinta)}
+.chip .n{color:var(--tinta-2);font-weight:600}
+.facil{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-radius:16px;background:var(--sup);border:1px dashed color-mix(in srgb,var(--marca) 55%,var(--borde));margin:0 0 18px}
+.facil .tit{font-weight:800;font-size:14px;color:var(--marca);margin-right:6px;display:flex;align-items:center;gap:6px}
+.facil .tit svg{width:18px;height:18px}
+
+/* pared de notas */
+.pared{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 20px;align-items:start}
+.columnas{display:grid;gap:20px;align-items:start}
+.col h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:16px}
+.col h3 i{width:16px;height:16px;border-radius:5px}
+.col h3 .n{color:var(--tinta-2);font-weight:600}
+.col .pila{display:grid;gap:20px}
+.vacio{grid-column:1/-1;text-align:left;padding:40px 8px;color:var(--tinta-2);max-width:46ch}
+.vacio b{display:block;font-size:22px;color:var(--tinta);margin-bottom:6px}
+.vacio-col{font-family:var(--mano);font-size:19px;color:var(--tinta-2);padding:18px;border:2px dashed var(--borde);border-radius:var(--r);text-align:center}
+
+.nota{
+  --c:var(--amarillo); position:relative; background:var(--c); color:var(--papel-txt);
+  border-radius:4px 4px var(--r) var(--r); padding:22px 18px 12px; min-height:150px;
+  display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 1px 1px rgba(0,0,0,.06),0 10px 18px -10px rgba(35,33,74,.45);
+  transform:rotate(var(--giro,0deg)); transition:transform .18s, box-shadow .18s, opacity .2s;
+}
+.nota::before{content:"";position:absolute;top:-9px;left:50%;width:86px;height:20px;margin-left:-43px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.05);transform:rotate(calc(var(--giro,0deg) * -2));box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.nota:hover{transform:rotate(0deg) translateY(-2px);box-shadow:0 1px 1px rgba(0,0,0,.06),0 16px 26px -12px rgba(35,33,74,.5)}
+.nota .txt{font-family:var(--mano);font-size:21px;line-height:1.22;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.nota .pie{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:rgba(42,39,64,.72)}
+.nota .autor{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nota .tu{background:rgba(42,39,64,.85);color:#fff;border-radius:99px;padding:1px 8px;font-size:11.5px;flex:none}
+.nota .esp{flex:1}
+.voto{display:inline-flex;align-items:center;gap:5px;border:0;background:rgba(255,255,255,.55);border-radius:99px;padding:5px 10px 5px 8px;font-weight:800;font-size:13.5px;color:var(--papel-txt);transition:transform .15s,background .15s}
+.voto svg{width:17px;height:17px}
+.voto:hover{background:rgba(255,255,255,.85)}
+.voto[aria-pressed="true"]{background:var(--papel-txt);color:#fff}
+.voto[aria-pressed="true"] svg path{fill:#FF6B8B;stroke:#FF6B8B}
+.voto:disabled{cursor:default;opacity:.7}
+.voto.salta{animation:salto .35s}
+@keyframes salto{40%{transform:scale(1.18)}}
+.nota.enviando{opacity:.6}
+.nota.oculta{opacity:.45;outline:2px dashed rgba(42,39,64,.45);outline-offset:3px}
+.nota .marca-oculta{position:absolute;top:10px;left:12px;font-size:11.5px;font-weight:800;color:rgba(42,39,64,.8)}
+.nota .acc{position:absolute;top:8px;right:8px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.nota:hover .acc,.nota:focus-within .acc{opacity:1}
+@media (hover:none){.nota .acc{opacity:1}}
+.nota .acc button{width:30px;height:30px;border-radius:9px;border:0;background:rgba(255,255,255,.7);display:grid;place-items:center;color:var(--papel-txt)}
+.nota .acc button svg{width:16px;height:16px}
+.nota .acc button.confirma{width:auto;padding:0 10px;background:#C2413B;color:#fff;font-weight:800;font-size:12px}
+.nota.nueva{animation:pega .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pega{0%{opacity:0;transform:translateY(-18px) scale(.92) rotate(calc(var(--giro,0deg) * 3))}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.nota.nueva,.voto.salta{animation:none}.vivo i{animation:none}.nota,.nota:hover{transition:none}}
+
+/* ---------- caja para escribir ---------- */
+.caja{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 clamp(10px,3vw,32px) calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+.caja .in{pointer-events:auto;max-width:860px;margin:0 auto;background:var(--sup);border:1px solid var(--borde);border-radius:22px;box-shadow:0 -6px 40px -16px rgba(35,33,74,.45);padding:14px}
+.caja .arriba{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.nombre{border:1.5px solid var(--borde);background:var(--sup-2);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:600;width:210px;max-width:100%;outline:none}
+.nombre:focus{border-color:var(--marca)}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.cats button{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--borde);background:var(--sup);border-radius:99px;padding:6px 12px;font-weight:700;font-size:13.5px}
+.cats button i{width:11px;height:11px;border-radius:3px}
+.cats button[aria-pressed="true"]{border-color:var(--tinta);background:var(--sup-2)}
+.escribe{display:flex;gap:10px;align-items:flex-end}
+.escribe .area{flex:1;position:relative;border-radius:16px;background:var(--c,var(--amarillo));padding:12px 14px 22px;transition:background .2s}
+.escribe textarea{width:100%;border:0;background:transparent;resize:none;outline:none;font-family:var(--mano);font-size:22px;line-height:1.2;color:var(--papel-txt);min-height:30px;max-height:140px;display:block}
+.escribe textarea::placeholder{color:rgba(42,39,64,.55)}
+.contador{position:absolute;right:12px;bottom:4px;font-size:11.5px;font-weight:700;color:rgba(42,39,64,.55)}
+.contador.casi{color:#B3261E}
+.enviar{height:56px;border-radius:16px;padding:0 20px}
+.cerrada{display:flex;gap:12px;align-items:center;font-weight:700;color:var(--tinta-2);padding:6px 4px}
+.cerrada svg{width:22px;height:22px;flex:none}
+
+/* ---------- panel del facilitador ---------- */
+.admin{max-width:1080px;margin:0 auto;padding:clamp(18px,4vw,44px) clamp(14px,3vw,32px) 64px}
+.admin .tope{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.admin h1{font-size:clamp(30px,4vw,44px);margin:0;letter-spacing:-.02em}
+.admin .tope p{margin:6px 0 0;color:var(--tinta-2)}
+.lista{display:grid;gap:12px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;background:var(--sup);border:1px solid var(--borde);border-radius:18px;padding:16px 18px;box-shadow:var(--sombra)}
+.item .mini{width:52px;height:52px;border-radius:8px 8px 14px 14px;background:var(--amarillo);display:grid;place-items:center;font-family:var(--mano);font-size:22px;color:var(--papel-txt);transform:rotate(-2deg)}
+.item h3{margin:0 0 6px;font-size:17px;line-height:1.3}
+.item .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--tinta-2)}
+.item .meta b{color:var(--marca);letter-spacing:.1em}
+.item .acciones{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{padding:3px 9px;border-radius:99px;background:var(--sup-2);border:1px solid var(--borde)}
+.pill.abierto{color:var(--vivo)}
+.pill.cerrado{color:var(--error)}
+.nada{background:var(--sup);border:2px dashed var(--borde);border-radius:20px;padding:36px;text-align:left}
+.nada h3{margin:0 0 6px}
+.nada p{margin:0 0 16px;color:var(--tinta-2)}
+
+/* ---------- ventanas ---------- */
+.velo{position:fixed;inset:0;z-index:60;background:rgba(23,22,46,.45);display:grid;place-items:center;padding:16px;animation:aparece .15s}
+@keyframes aparece{from{opacity:0}}
+.ventana{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--sup);border-radius:22px;padding:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+.ventana h2{margin:0 0 6px;font-size:22px}
+.ventana .sub{margin:0 0 18px;color:var(--tinta-2);line-height:1.45}
+.ventana label.l{display:block;font-weight:700;font-size:14px;margin:16px 0 6px}
+.ventana .pie-v{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+.catfila{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.catfila .campo{padding:9px 12px;font-size:15px}
+.colores{display:flex;gap:4px}
+.colores button{width:26px;height:26px;border-radius:8px;border:2px solid transparent}
+.colores button[aria-pressed="true"]{border-color:var(--tinta)}
+.quitar{width:36px;height:36px;border-radius:10px;border:1px solid var(--borde);background:var(--sup);display:grid;place-items:center;flex:none}
+.quitar svg{width:16px;height:16px}
+.interruptor{display:flex;gap:12px;align-items:center;margin-top:16px;font-weight:600}
+.interruptor input{width:44px;height:26px;appearance:none;background:var(--borde);border-radius:99px;position:relative;transition:background .15s;flex:none;cursor:pointer}
+.interruptor input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.interruptor input:checked{background:var(--marca)}
+.interruptor input:checked::after{transform:translateX(18px)}
+.compartir{display:grid;gap:14px}
+.compartir .grande{font-size:clamp(34px,8vw,54px);font-weight:800;letter-spacing:.2em;color:var(--marca);text-align:center;padding:14px;background:var(--sup-2);border-radius:16px}
+.compartir .link{display:flex;gap:8px}
+.compartir .link input{flex:1;min-width:0}
+
+/* ---------- aviso flotante ---------- */
+.aviso{position:fixed;left:50%;bottom:calc(170px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:var(--tinta);color:var(--fondo);padding:11px 18px;border-radius:12px;font-weight:700;font-size:14.5px;box-shadow:var(--sombra);max-width:calc(100vw - 32px)}
+.aviso.solo{bottom:24px}
+.demo{position:fixed;left:12px;bottom:12px;z-index:20;font-size:12px;font-weight:700;padding:6px 10px;border-radius:99px;background:var(--tinta);color:var(--fondo);opacity:.85}
+.con-caja .demo{display:none}
+
+/* ---------- modo proyectar ---------- */
+.unete{display:none}
+body.proyectar .caja,body.proyectar .facil,body.proyectar .barra .codigo,body.proyectar .nota.oculta,body.proyectar .nota .acc{display:none}
+body.proyectar .unete{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--tinta);color:var(--fondo);border-radius:18px;padding:14px 20px;margin:4px 0 20px}
+body.proyectar .unete .t{font-size:18px;font-weight:600}
+body.proyectar .unete .t b{font-weight:800}
+body.proyectar .unete .c{font-size:30px;font-weight:800;letter-spacing:.2em;color:var(--amarillo)}
+body.proyectar .tablero{padding-bottom:60px}
+body.proyectar .preg h1{font-size:clamp(32px,4.4vw,58px)}
+body.proyectar .nota .txt{font-size:25px}
+body.proyectar .salir-proy{display:inline-flex}
+.salir-proy{display:none}
+
+@media (max-width:860px){
+  .inicio{grid-template-columns:1fr}
+  .muestra{display:none}
+  .item{grid-template-columns:1fr}
+  .item .mini{display:none}
+  .item .acciones{justify-content:flex-start}
+}
+@media (max-width:560px){
+  .pared{grid-template-columns:1fr 1fr;gap:16px 12px}
+  .nota{min-height:120px;padding:18px 12px 10px}
+  .nota .txt{font-size:18.5px}
+  .nota .pie{flex-wrap:wrap}
+  .logo small{display:none}
+  .caja .in{padding:10px;border-radius:18px}
+  .nombre{width:100%}
+  .escribe textarea{font-size:20px}
+  .enviar{padding:0 14px}
+  .enviar span{display:none}
+  .tablero{padding-bottom:230px}
+}
+@media (max-width:380px){.pared{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="barra">
+  <button class="logo" id="ir-inicio" type="button" aria-label="Ir al inicio"><span class="gota" aria-hidden="true"><i></i></span><span id="marca"></span><small>Lluvia de ideas</small></button>
+  <span class="esp"></span>
+  <span class="codigo" id="chip-codigo" hidden>Código <b id="chip-codigo-txt"></b></span>
+  <button class="btn sec chico salir-proy" id="salir-proy" type="button">Salir de proyectar</button>
+  <button class="icono" id="tema" type="button" aria-label="Cambiar a modo oscuro" title="Modo claro u oscuro"></button>
+</header>
+<main id="app"></main>
+<div id="capa"></div>
+
+<script>
+(() => {
+'use strict';
+/* ======================= utilidades ======================= */
+const $ = (s, r = document) => r.querySelector(s);
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+function h(tag, at, ...hijos) {
+  const e = document.createElement(tag);
+  if (at) for (const [k, v] of Object.entries(at)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'style') e.style.cssText = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of hijos.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const svg = d => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; return t.content.firstChild; };
+const IC = {
+  corazon: '<path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 5.9 5 5 0 0 1 21.2 11c-2.2 4.6-9.2 9-9.2 9z"/>',
+  enviar: '<path d="M4 12 20 4l-4 16-4-6-8-2z"/><path d="m12 14 8-10"/>',
+  ojo: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  ojoNo: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  basura: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  pantalla: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  candado: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  abierto: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.2"/>',
+  lapiz: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13 7 4 4"/>',
+  escoba: '<path d="M14 4 9 13"/><path d="M5 13h8l2 7H3z"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  luna: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',
+  llave: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
+  volver: '<path d="M15 18 9 12l6-6"/>',
+  varita: '<path d="M15 4V2M15 10V8M11 6H9M21 6h-2M18 3l-1.5 1.5M18 9l-1.5-1.5M3 21l11-11"/>'
+};
+const COLORES = { amarillo: 'var(--amarillo)', rosa: 'var(--rosa)', celeste: 'var(--celeste)', verde: 'var(--verde)', lila: 'var(--lila)', naranja: 'var(--naranja)' };
+const NOMBRE_COLOR = { amarillo: 'Amarillo', rosa: 'Rosa', celeste: 'Celeste', verde: 'Verde', lila: 'Lila', naranja: 'Naranja' };
+const colorDe = c => COLORES[c] || COLORES.amarillo;
+const giro = id => { let s = 0; for (const ch of String(id)) s = (s * 31 + ch.charCodeAt(0)) % 997; return ((s % 33) - 16) / 10; };
+const hace = f => {
+  const s = Math.max(0, (Date.now() - f) / 1000);
+  if (s < 50) return 'ahora';
+  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  return new Date(f).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+};
+const azar = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < n; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
+const linkDe = t => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('t', t); return u.toString(); };
+async function copiar(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch {
+    const a = h('textarea', { style: 'position:fixed;opacity:0' }); a.value = txt; document.body.append(a); a.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok;
+  }
+}
+let avisoT;
+function aviso(msg) {
+  document.querySelectorAll('.aviso').forEach(a => a.remove());
+  const a = h('div', { class: 'aviso' + (document.body.classList.contains('con-caja') ? '' : ' solo'), role: 'status', text: msg });
+  document.body.append(a); clearTimeout(avisoT); avisoT = setTimeout(() => a.remove(), 3200);
+}
+
+/* ======================= datos ======================= */
+const DEMO = !CONFIG.api;
+const CLAVE_DEMO = 'demo';
+const Demo = {
+  k: 'li-demo-v1',
+  leer() { return ls.get(this.k, { tableros: [], ideas: [], v: {} }); },
+  guardar(d) { ls.set(this.k, d); },
+  tocar(d, t) { d.v[t] = String(Date.now()) + Math.random().toString(36).slice(2, 5); },
+  admin(c) { return c === CLAVE_DEMO; },
+  async get(p) {
+    await new Promise(r => setTimeout(r, 120));
+    const d = this.leer();
+    if (p.a === 'tableros') {
+      if (!this.admin(p.clave)) return { ok: false, error: 'Clave incorrecta' };
+      return { ok: true, tableros: d.tableros.map(t => ({ ...t, n: d.ideas.filter(i => i.t === t.id).length })).sort((a, b) => b.creado - a.creado) };
+    }
+    if (p.a === 'tablero') {
+      const t = d.tableros.find(x => x.id === String(p.t).toUpperCase());
+      if (!t) return { ok: false, error: 'No existe un tablero con ese código' };
+      const v = d.v[t.id] || (this.tocar(d, t.id), this.guardar(d), d.v[t.id]);
+      if (p.v && p.v === v) return { ok: true, same: true, v };
+      const adm = this.admin(p.clave);
+      return { ok: true, v, tablero: { id: t.id, pregunta: t.pregunta, categorias: t.categorias, votos: t.votos, estado: t.estado },
+        ideas: d.ideas.filter(i => i.t === t.id && (adm || !i.h)).map(i => { const o = { id: i.id, x: i.x, a: i.a, k: i.k, vs: i.vs, f: i.f, c: i.c }; if (adm) o.h = !!i.h; return o; }) };
+    }
+    return { ok: false, error: 'Acción desconocida' };
+  },
+  async post(b) {
+    await new Promise(r => setTimeout(r, 160));
+    const d = this.leer();
+    const tab = id => d.tableros.find(x => x.id === String(id || '').toUpperCase());
+    const necesita = () => { if (!this.admin(b.clave)) throw new Error('Clave incorrecta'); };
+    try {
+      switch (b.a) {
+        case 'login': necesita(); return { ok: true };
+        case 'crear': {
+          necesita(); if (!String(b.pregunta || '').trim()) throw new Error('Escribe la pregunta del tablero');
+          const id = azar(6);
+          d.tableros.push({ id, pregunta: b.pregunta.trim().slice(0, 200), categorias: b.categorias || [], votos: b.votos !== false, estado: 'abierto', creado: Date.now() });
+          this.tocar(d, id); this.guardar(d); return { ok: true, id };
+        }
+        case 'editar': { necesita(); const t = tab(b.t); if (!t) throw new Error('No existe un tablero con ese código'); t.pregunta = String(b.pregunta || t.pregunta).slice(0, 200); t.categorias = b.categorias || []; t.votos = b.votos !== false; this.tocar(d, t.id); this.guardar(d); return { ok: true }; }
+        case 'estado': { necesita(); const t = tab(b.t); t.estado = b.estado === 'cerrado' ? 'cerrado' : 'abierto'; this.tocar(d, t.id); this.guardar(d); return { ok: true }; }
+        case 'ocultar': { necesita(); const i = d.ideas.find(x => x.id === b.id); if (i) { i.h = !!b.oculta; this.tocar(d, i.t); } this.guardar(d); return { ok: true }; }
+        case 'borrar': { necesita(); const i = d.ideas.find(x => x.id === b.id); d.ideas = d.ideas.filter(x => x.id !== b.id); if (i) this.tocar(d, i.t); this.guardar(d); return { ok: true }; }
+        case 'limpiar': { necesita(); const t = String(b.t).toUpperCase(); d.ideas = d.ideas.filter(x => x.t !== t); this.tocar(d, t); this.guardar(d); return { ok: true }; }
+        case 'borrarTablero': { necesita(); const t = String(b.t).toUpperCase(); d.ideas = d.ideas.filter(x => x.t !== t); d.tableros = d.tableros.filter(x => x.id !== t); this.guardar(d); return { ok: true }; }
+        case 'idea': {
+          const t = tab(b.t); if (!t) throw new Error('No existe un tablero con ese código');
+          if (t.estado === 'cerrado') throw new Error('El facilitador cerró este tablero');
+          const x = String(b.texto || '').trim().slice(0, CONFIG.limite); if (!x) throw new Error('Escribe tu idea antes de enviarla');
+          let k = b.cat || ''; if (t.categorias.length && !t.categorias.some(c => c.k === k)) k = t.categorias[0].k; if (!t.categorias.length) k = '';
+          const idea = { id: azar(8), t: t.id, x, a: String(b.autor || '').trim().slice(0, 40), k, vs: [], f: Date.now(), c: b.cid };
+          d.ideas.push(idea); this.tocar(d, t.id); this.guardar(d);
+          return { ok: true, idea: { id: idea.id, x: idea.x, a: idea.a, k: idea.k, vs: [], f: idea.f, c: idea.c } };
+        }
+        case 'voto': {
+          const t = tab(b.t); if (!t || !t.votos) throw new Error('Este tablero no tiene votos');
+          if (t.estado === 'cerrado') throw new Error('El facilitador cerró este tablero');
+          const i = d.ideas.find(x => x.id === b.id); if (!i) throw new Error('La idea ya no existe');
+          const yo = !i.vs.includes(b.cid); i.vs = yo ? [...i.vs, b.cid] : i.vs.filter(x => x !== b.cid);
+          this.tocar(d, t.id); this.guardar(d); return { ok: true, votos: i.vs.length, yo };
+        }
+      }
+      throw new Error('Acción desconocida');
+    } catch (e) { return { ok: false, error: e.message }; }
+  }
+};
+const API = {
+  async get(p) {
+    if (DEMO) return Demo.get(p);
+    const u = new URL(CONFIG.api);
+    for (const [k, v] of Object.entries(p)) if (v != null && v !== '') u.searchParams.set(k, v);
+    const r = await fetch(u.toString(), { cache: 'no-store' });
+    return r.json();
+  },
+  async post(b) {
+    if (DEMO) return Demo.post(b);
+    const r = await fetch(CONFIG.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
+    return r.json();
+  }
+};
+
+/* ======================= estado ======================= */
+const S = {
+  cid: ls.get('li-cid', null) || (() => { const c = azar(12); ls.set('li-cid', c); return c; })(),
+  nombre: ls.get('li-nombre', ''),
+  clave: ls.get('li-clave', '') || '',
+  t: null, tablero: null, ideas: new Map(), v: null, primera: true, error: null,
+  orden: 'recientes', filtro: '', cat: ls.get('li-cat', ''), facil: false,
+  enviando: false, conexion: true, temp: 0, gen: 0
+};
+const app = $('#app'), capa = $('#capa');
+$('#marca').textContent = CONFIG.marca;
+
+/* tema */
+function aplicarTema(t) {
+  document.documentElement.dataset.tema = t;
+  const b = $('#tema'); b.replaceChildren(svg(t === 'oscuro' ? IC.sol : IC.luna));
+  b.setAttribute('aria-label', t === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+}
+aplicarTema(ls.get('li-tema', matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'));
+$('#tema').addEventListener('click', () => { const t = document.documentElement.dataset.tema === 'oscuro' ? 'claro' : 'oscuro'; ls.set('li-tema', t); aplicarTema(t); });
+$('#ir-inicio').addEventListener('click', () => irA(''));
+$('#salir-proy').addEventListener('click', () => proyectar(false));
+
+/* ======================= navegación ======================= */
+function irA(t, extra) {
+  const u = new URL(location.href); u.search = '';
+  if (t) u.searchParams.set('t', t);
+  if (extra) for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v);
+  try { history.pushState({}, '', u.toString()); } catch {}
+  ruta();
+}
+window.addEventListener('popstate', ruta);
+function ruta() {
+  pararSondeo();
+  proyectar(false, true);
+  cerrarVentana();
+  document.body.classList.remove('con-caja');
+  document.querySelector('.caja')?.remove();
+  S.t = null;
+  const p = new URLSearchParams(location.search);
+  const t = (p.get('t') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  $('#chip-codigo').hidden = true;
+  if (t) return abrirTablero(t);
+  if (p.get('panel') !== null && S.clave) return panel();
+  inicio();
+}
+
+/* ======================= inicio ======================= */
+function notaMuestra(txt, autor, color, x, y, g, votos) {
+  const n = h('div', { class: 'nota', style: `--c:${colorDe(color)};--giro:${g}deg;left:${x}px;top:${y}px`, 'aria-hidden': 'true' },
+    h('div', { class: 'txt', text: txt }),
+    h('div', { class: 'pie' }, h('span', { class: 'autor', text: autor }), h('span', { class: 'esp' }), h('span', { class: 'voto' }, svg(IC.corazon), String(votos))));
+  return n;
+}
+function inicio() {
+  document.title = 'Lluvia de ideas en vivo';
+  const err = h('div', { class: 'err', hidden: true });
+  const codigo = h('input', { class: 'campo codigo-in', maxlength: 6, placeholder: 'K7P2QX', 'aria-label': 'Código del tablero', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+  const entrar = h('form', { onsubmit: e => { e.preventDefault(); const c = codigo.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 4) { err.hidden = false; err.textContent = 'Escribe el código de 6 letras que te dio el facilitador.'; return; } irA(c); } },
+    h('div', { class: 'fila' }, codigo, h('button', { class: 'btn', type: 'submit', text: 'Entrar' })), err);
+  const panelBtn = S.clave
+    ? h('button', { class: 'btn sec', type: 'button', onclick: () => irA('', { panel: '' }) }, svg(IC.llave), 'Ir a mis tableros')
+    : h('button', { class: 'btn sec', type: 'button', onclick: login }, svg(IC.llave), 'Entrar como facilitador');
+  app.replaceChildren(h('section', { class: 'inicio' },
+    h('div', null,
+      h('h1', { text: 'Tu idea, en la pizarra de todos.' }),
+      h('p', { class: 'bajada', text: 'Entra con el link o el código que te dio el facilitador. No necesitas crear una cuenta.' }),
+      h('div', { class: 'paneles' },
+        h('div', { class: 'panel' }, h('h2', { text: 'Entrar a un tablero' }), h('p', { text: 'Escribe el código que aparece en la pantalla de la clase.' }), entrar),
+        h('div', { class: 'panel' }, h('h2', { text: '¿Eres el facilitador?' }), h('p', { text: 'Crea preguntas, comparte el link y modera las ideas que llegan.' }), panelBtn))),
+    h('div', { class: 'muestra', 'aria-hidden': 'true' },
+      notaMuestra('Que la IA me ayude a crear rúbricas en minutos', 'Lucía', 'amarillo', 20, 10, -2.2, 7),
+      notaMuestra('Preguntas de repaso para mis estudiantes de 8.º', 'Anónimo', 'celeste', 230, 60, 1.8, 4),
+      notaMuestra('Cuentos con los nombres de mis alumnos', 'Jorge', 'rosa', 70, 170, 1.2, 9))));
+  setTimeout(() => codigo.focus(), 50);
+}
+
+/* ======================= ventanas ======================= */
+let ventanaAntes = null;
+function ventana(contenido, { ancho } = {}) {
+  cerrarVentana();
+  ventanaAntes = document.activeElement;
+  const v = h('div', { class: 'ventana', role: 'dialog', 'aria-modal': 'true', style: ancho ? `width:min(${ancho}px,100%)` : null }, contenido);
+  const velo = h('div', { class: 'velo', onmousedown: e => { if (e.target === velo) cerrarVentana(); } }, v);
+  capa.replaceChildren(velo);
+  const f = v.querySelector('input,textarea,button.btn:not(.sec)');
+  setTimeout(() => (f || v).focus(), 30);
+  return v;
+}
+function cerrarVentana() { if (capa.firstChild) { capa.replaceChildren(); if (ventanaAntes && ventanaAntes.focus) ventanaAntes.focus(); } }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && capa.firstChild) cerrarVentana(); });
+
+function confirmar(titulo, texto, accion, rotulo, peligro) {
+  ventana([h('h2', { text: titulo }), h('p', { class: 'sub', text: texto }),
+    h('div', { class: 'pie-v' }, h('button', { class: 'btn sec', type: 'button', text: 'Cancelar', onclick: cerrarVentana }),
+      h('button', { class: 'btn' + (peligro ? ' peligro' : ''), type: 'button', text: rotulo, onclick: async e => { e.currentTarget.disabled = true; await accion(); cerrarVentana(); } }))]);
+}
+
+function login(despues) {
+  const err = h('div', { class: 'err', hidden: true });
+  const clave = h('input', { class: 'campo', type: 'password', placeholder: 'Tu clave de facilitador', autocomplete: 'current-password', 'aria-label': 'Clave de facilitador' });
+  const btn = h('button', { class: 'btn', type: 'submit', text: 'Entrar' });
+  ventana(h('form', { onsubmit: async e => {
+    e.preventDefault(); btn.disabled = true; err.hidden = true;
+    try {
+      const r = await API.post({ a: 'login', clave: clave.value });
+      if (!r.ok) throw new Error(r.error);
+      S.clave = clave.value; ls.set('li-clave', S.clave); cerrarVentana();
+      if (typeof despues === 'function') despues(); else irA('', { panel: '' });
+    } catch (x) { err.hidden = false; err.textContent = x.message === 'Clave incorrecta' ? 'Esa clave no es correcta. Revísala e inténtalo otra vez.' : 'No se pudo conectar. Revisa tu internet.'; btn.disabled = false; }
+  } },
+    h('h2', { text: 'Entrar como facilitador' }),
+    h('p', { class: 'sub', text: DEMO ? 'Estás en modo demo: la clave es «demo».' : 'Es la clave que pusiste en el archivo Codigo.gs.' }),
+    clave, err, h('div', { class: 'pie-v' }, h('button', { class: 'btn sec', type: 'button', text: 'Cancelar', onclick: cerrarVentana }), btn)));
+}
+function salirFacilitador() { S.clave = ''; ls.del('li-clave'); irA(''); }
+
+/* ======================= panel del facilitador ======================= */
+async function panel() {
+  document.title = 'Mis tableros · Lluvia de ideas';
+  const lista = h('div', { class: 'lista' }, h('p', { text: 'Cargando tus tableros…', style: 'color:var(--tinta-2)' }));
+  app.replaceChildren(h('section', { class: 'admin' },
+    h('div', { class: 'tope' },
+      h('div', null, h('h1', { text: 'Mis tableros' }), h('p', { text: 'Cada tablero es una pregunta con su propio link para compartir.' })),
+      h('div', { class: 'controles' },
+        h('button', { class: 'btn sec', type: 'button', onclick: salirFacilitador, text: 'Cerrar sesión' }),
+        h('button', { class: 'btn', type: 'button', onclick: () => editor() }, svg(IC.mas), 'Crear tablero'))),
+    lista));
+  let r;
+  try { r = await API.get({ a: 'tableros', clave: S.clave }); } catch { r = { ok: false, error: 'red' }; }
+  if (!r.ok) {
+    if (r.error === 'Clave incorrecta') { salirFacilitador(); return; }
+    lista.replaceChildren(h('div', { class: 'nada' }, h('h3', { text: 'No pudimos cargar tus tableros' }), h('p', { text: 'Revisa tu conexión a internet y vuelve a intentarlo.' }), h('button', { class: 'btn', type: 'button', text: 'Reintentar', onclick: panel })));
+    return;
+  }
+  if (!r.tableros.length) {
+    lista.replaceChildren(h('div', { class: 'nada' }, h('h3', { text: 'Todavía no tienes tableros' }),
+      h('p', { text: 'Crea el primero con la pregunta que quieres lanzar a tu grupo. Luego compartes el link y las ideas aparecen en vivo.' }),
+      h('button', { class: 'btn', type: 'button', onclick: () => editor() }, svg(IC.mas), 'Crear mi primer tablero')));
+    return;
+  }
+  lista.replaceChildren(...r.tableros.map(t => h('article', { class: 'item' },
+    h('div', { class: 'mini', style: `background:${colorDe((t.categorias[0] || {}).c)}`, 'aria-hidden': 'true', text: String(t.n) }),
+    h('div', null, h('h3', { text: t.pregunta }),
+      h('div', { class: 'meta' }, h('span', { class: 'pill' }, 'Código ', h('b', { text: t.id })), h('span', { class: 'pill', text: t.n === 1 ? '1 idea' : `${t.n} ideas` }),
+        h('span', { class: 'pill ' + t.estado, text: t.estado === 'cerrado' ? 'Cerrado' : 'Abierto' }), h('span', { class: 'pill', text: `Creado ${hace(t.creado)}` }))),
+    h('div', { class: 'acciones' },
+      h('button', { class: 'btn sec chico', type: 'button', onclick: async () => { aviso(await copiar(linkDe(t.id)) ? 'Link copiado. Pégalo en el chat de la clase.' : 'No se pudo copiar el link.'); } }, svg(IC.link), 'Copiar link'),
+      h('button', { class: 'btn sec chico', type: 'button', 'aria-label': 'Borrar tablero', title: 'Borrar tablero', onclick: () => confirmar('¿Borrar este tablero?', `Se borran la pregunta y sus ${t.n} ideas. No se puede deshacer.`, async () => { const x = await API.post({ a: 'borrarTablero', clave: S.clave, t: t.id }); aviso(x.ok ? 'Tablero borrado.' : x.error); panel(); }, 'Borrar tablero', true) }, svg(IC.basura)),
+      h('button', { class: 'btn chico', type: 'button', text: 'Abrir', onclick: () => irA(t.id) })))));
+}
+
+/* crear o editar tablero */
+function editor(t) {
+  const cats = (t ? t.categorias : []).map(c => ({ ...c }));
+  const err = h('div', { class: 'err', hidden: true });
+  const preg = h('textarea', { class: 'campo', rows: 2, maxlength: 200, placeholder: '¿Qué te gustaría que la IA hiciera por ti en el aula?', 'aria-label': 'Pregunta del tablero' });
+  preg.value = t ? t.pregunta : '';
+  const votos = h('input', { type: 'checkbox', role: 'switch' }); votos.checked = t ? t.votos : true;
+  const caja = h('div');
+  const libre = () => Object.keys(COLORES).find(c => !cats.some(x => x.c === c)) || 'amarillo';
+  function pintar() {
+    caja.replaceChildren(...cats.map((c, i) => {
+      const nombre = h('input', { class: 'campo', maxlength: 30, placeholder: `Categoría ${i + 1}`, 'aria-label': `Nombre de la categoría ${i + 1}`, oninput: e => { c.n = e.target.value; } });
+      nombre.value = c.n;
+      return h('div', { class: 'catfila' },
+        h('div', { class: 'colores', role: 'group', 'aria-label': 'Color' }, ...Object.keys(COLORES).map(k => h('button', { type: 'button', style: `background:${COLORES[k]}`, 'aria-pressed': String(c.c === k), 'aria-label': NOMBRE_COLOR[k], title: NOMBRE_COLOR[k], onclick: () => { c.c = k; pintar(); } }))),
+        nombre,
+        h('button', { class: 'quitar', type: 'button', 'aria-label': 'Quitar categoría', onclick: () => { cats.splice(i, 1); pintar(); } }, svg(IC.x)));
+    }), cats.length < 4 ? h('button', { class: 'btn sec chico', type: 'button', onclick: () => { cats.push({ k: azar(4).toLowerCase(), n: '', c: libre() }); pintar(); caja.querySelectorAll('input.campo')[cats.length - 1]?.focus(); } }, svg(IC.mas), cats.length ? 'Agregar otra categoría' : 'Agregar categorías') : null);
+  }
+  pintar();
+  const btn = h('button', { class: 'btn', type: 'submit', text: t ? 'Guardar cambios' : 'Crear tablero' });
+  ventana(h('form', { onsubmit: async e => {
+    e.preventDefault(); err.hidden = true;
+    if (!preg.value.trim()) { err.hidden = false; err.textContent = 'Escribe la pregunta que verán los participantes.'; preg.focus(); return; }
+    const categorias = cats.map((c, i) => ({ k: c.k, n: c.n.trim() || `Categoría ${i + 1}`, c: c.c }));
+    btn.disabled = true;
+    try {
+      const r = await API.post(t ? { a: 'editar', clave: S.clave, t: t.id, pregunta: preg.value.trim(), categorias, votos: votos.checked } : { a: 'crear', clave: S.clave, pregunta: preg.value.trim(), categorias, votos: votos.checked });
+      if (!r.ok) throw new Error(r.error);
+      cerrarVentana();
+      if (t) { aviso('Cambios guardados.'); sondear(true); }
+      else { irA(r.id); setTimeout(() => compartir(r.id), 350); }
+    } catch (x) { err.hidden = false; err.textContent = x.message || 'No se pudo guardar. Revisa tu conexión.'; btn.disabled = false; }
+  } },
+    h('h2', { text: t ? 'Editar el tablero' : 'Nuevo tablero' }),
+    h('p', { class: 'sub', text: 'Escribe la pregunta como la dirías en voz alta. Si quieres ordenar las ideas, agrega hasta 4 categorías.' }),
+    h('label', { class: 'l', text: 'Pregunta' }), preg,
+    h('label', { class: 'l', text: 'Categorías (opcional)' }), caja,
+    h('label', { class: 'interruptor' }, votos, 'Permitir votar las ideas con un corazón'),
+    err, h('div', { class: 'pie-v' }, h('button', { class: 'btn sec', type: 'button', text: 'Cancelar', onclick: cerrarVentana }), btn)), { ancho: 620 });
+}
+
+function compartir(t) {
+  const link = linkDe(t);
+  const inp = h('input', { class: 'campo', readonly: true, value: link, 'aria-label': 'Link del tablero', onfocus: e => e.target.select() });
+  ventana([h('h2', { text: 'Comparte el tablero' }),
+    h('p', { class: 'sub', text: 'Pega el link en el chat de la clase. Quien entre desde la pantalla compartida también puede escribir el código.' }),
+    h('div', { class: 'compartir' }, h('div', { class: 'grande', text: t }),
+      h('div', { class: 'link' }, inp, h('button', { class: 'btn', type: 'button', onclick: async () => aviso(await copiar(link) ? 'Link copiado. Pégalo en el chat de la clase.' : 'No se pudo copiar: selecciona el link y cópialo.') }, svg(IC.link), 'Copiar'))),
+    h('div', { class: 'pie-v' }, h('button', { class: 'btn sec', type: 'button', onclick: () => { cerrarVentana(); proyectar(true); } }, svg(IC.pantalla), 'Proyectar'), h('button', { class: 'btn', type: 'button', text: 'Listo', onclick: cerrarVentana }))]);
+}
+
+/* ======================= tablero ======================= */
+let sondeoT = null, relojT = null;
+function pararSondeo() { clearTimeout(sondeoT); sondeoT = null; clearInterval(relojT); relojT = null; }
+
+function abrirTablero(t) {
+  S.t = t; S.tablero = null; S.ideas = new Map(); S.v = null; S.primera = true; S.error = null; S.filtro = ''; S.reintentos = 0;
+  notasEl.clear(); EL = {};
+  S.facil = !!S.clave;
+  app.replaceChildren(h('section', { class: 'tablero' }, h('p', { style: 'color:var(--tinta-2);font-weight:600;padding:30px 0', text: 'Abriendo el tablero…' })));
+  sondear(true);
+  relojT = setInterval(() => document.querySelectorAll('.nota [data-f]').forEach(e => { e.textContent = hace(+e.dataset.f); }), 30000);
+}
+
+async function sondear(ya) {
+  clearTimeout(sondeoT);
+  if (!S.t) return;
+  const t = S.t, mi = ++S.gen;
+  try {
+    const r = await API.get({ a: 'tablero', t, v: ya ? '' : S.v, clave: S.facil ? S.clave : '' });
+    if (t !== S.t || mi !== S.gen) return;
+    if (!r.ok) {
+      if (!S.tablero) { noExiste(r.error); return; }
+      throw new Error(r.error);
+    }
+    S.conexion = true;
+    if (!r.same) recibir(r);
+    marcarConexion();
+  } catch (e) {
+    if (mi !== S.gen) return;
+    S.conexion = false; marcarConexion();
+    if (!S.tablero) { if (!S.reintentos) S.reintentos = 0; if (++S.reintentos > 2) return sinConexion(); }
+  }
+  const espera = document.hidden ? 12000 : CONFIG.intervalo;
+  sondeoT = setTimeout(sondear, espera);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.t && sondeoT) sondear(); });
+
+function noExiste(msg) {
+  pararSondeo();
+  app.replaceChildren(h('section', { class: 'inicio' }, h('div', null,
+    h('h1', { text: 'No encontramos ese tablero' }),
+    h('p', { class: 'bajada', text: `Revisa que el código ${S.t} esté bien escrito o pide un link nuevo al facilitador.` }),
+    h('button', { class: 'btn', type: 'button', text: 'Escribir otro código', onclick: () => irA('') }))));
+}
+function sinConexion() {
+  pararSondeo();
+  app.replaceChildren(h('section', { class: 'inicio' }, h('div', null,
+    h('h1', { text: 'No hay conexión con la pizarra' }),
+    h('p', { class: 'bajada', text: 'Revisa tu internet. Cuando vuelva, toca el botón para entrar de nuevo.' }),
+    h('button', { class: 'btn', type: 'button', text: 'Volver a intentar', onclick: () => { S.reintentos = 0; abrirTablero(S.t); } }))));
+}
+
+function recibir(r) {
+  S.v = r.v;
+  const antes = S.tablero ? JSON.stringify([S.tablero.pregunta, S.tablero.categorias, S.tablero.votos, S.tablero.estado]) : '';
+  S.tablero = r.tablero;
+  const nuevos = new Map(r.ideas.map(i => [i.id, i]));
+  // conservar las ideas propias que aún se están enviando
+  for (const [id, i] of S.ideas) if (i._tmp && !nuevos.has(id)) nuevos.set(id, i);
+  const llegadas = S.primera ? new Set() : new Set([...nuevos.keys()].filter(id => !S.ideas.has(id)));
+  S.ideas = nuevos;
+  const ahora = JSON.stringify([r.tablero.pregunta, r.tablero.categorias, r.tablero.votos, r.tablero.estado]);
+  if (!$('.tablero .pared, .tablero .columnas') || antes !== ahora) armarTablero();
+  pintarNotas(llegadas);
+  S.primera = false;
+}
+
+let EL = {};
+function armarTablero() {
+  const tb = S.tablero;
+  document.title = tb.pregunta + ' · Lluvia de ideas';
+  $('#chip-codigo').hidden = false; $('#chip-codigo-txt').textContent = tb.id;
+  EL = {};
+  EL.vivo = h('span', { class: 'vivo' }, h('i'), h('span', { text: 'En vivo' }));
+  EL.cuenta = h('span', { class: 'dato' });
+  EL.personas = h('span', { class: 'dato' });
+  const orden = !tb.votos ? null : h('div', { class: 'seg', role: 'group', 'aria-label': 'Ordenar ideas' },
+    ...[['recientes', 'Recientes'], ['votadas', 'Más votadas']].filter(([k]) => k !== 'votadas' || tb.votos).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(S.orden === k), text: n, onclick: e => { S.orden = k; e.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); pintarNotas(); } })));
+  if (!tb.votos) S.orden = 'recientes';
+  EL.filtros = tb.categorias.length ? h('div', { class: 'filtros', role: 'group', 'aria-label': 'Ver por categoría' }) : null;
+  const facil = S.facil ? h('div', { class: 'facil' },
+    h('span', { class: 'tit' }, svg(IC.llave), 'Facilitador'),
+    h('button', { class: 'btn sec chico', type: 'button', onclick: () => compartir(tb.id) }, svg(IC.link), 'Compartir'),
+    h('button', { class: 'btn sec chico', type: 'button', onclick: () => proyectar(true) }, svg(IC.pantalla), 'Proyectar'),
+    h('button', { class: 'btn sec chico', type: 'button', onclick: () => editor(tb) }, svg(IC.lapiz), 'Editar'),
+    tb.estado === 'cerrado'
+      ? h('button', { class: 'btn sec chico', type: 'button', onclick: () => cambiarEstado('abierto') }, svg(IC.abierto), 'Abrir tablero')
+      : h('button', { class: 'btn sec chico', type: 'button', onclick: () => confirmar('¿Cerrar el tablero?', 'Las ideas siguen a la vista, pero nadie podrá escribir ni votar hasta que lo vuelvas a abrir.', () => cambiarEstado('cerrado'), 'Cerrar tablero') }, svg(IC.candado), 'Cerrar tablero'),
+    h('button', { class: 'btn sec chico', type: 'button', onclick: () => confirmar('¿Borrar todas las ideas?', 'El tablero queda vacío, con la misma pregunta y el mismo link. No se puede deshacer.', async () => { const r = await API.post({ a: 'limpiar', clave: S.clave, t: tb.id }); aviso(r.ok ? 'Tablero vacío, listo para empezar.' : r.error); sondear(true); }, 'Borrar todas', true) }, svg(IC.escoba), 'Vaciar'),
+    DEMO ? h('button', { class: 'btn sec chico', type: 'button', onclick: simular }, svg(IC.varita), 'Simular participantes') : null,
+    h('span', { style: 'flex:1' }),
+    h('button', { class: 'btn sec chico', type: 'button', text: 'Mis tableros', onclick: () => irA('', { panel: '' }) })) : null;
+  const link = linkDe(tb.id).replace(/^https?:\/\//, '');
+  const unete = h('div', { class: 'unete' }, h('span', { class: 't' }, 'Entra en ', h('b', { text: link.length > 60 ? 'el link del chat' : link }), ' o escribe el código'), h('span', { class: 'c', text: tb.id }));
+  EL.pared = h('div', { class: 'pared' });
+  app.replaceChildren(h('section', { class: 'tablero' },
+    facil, unete,
+    h('div', { class: 'cabeza' },
+      h('div', { class: 'preg' }, h('h1', { text: tb.pregunta }),
+        h('div', { class: 'estado' }, EL.vivo, EL.cuenta, EL.personas, tb.estado === 'cerrado' ? h('span', { class: 'cerrado-aviso' }, 'Tablero cerrado') : null)),
+      h('div', { class: 'controles' }, orden)),
+    EL.filtros, EL.pared));
+  armarCaja();
+}
+
+function cambiarEstado(estado) {
+  return API.post({ a: 'estado', clave: S.clave, t: S.t, estado }).then(r => { aviso(r.ok ? (estado === 'cerrado' ? 'Tablero cerrado. Ya no se reciben ideas.' : 'Tablero abierto. Ya pueden escribir.') : r.error); sondear(true); });
+}
+
+function marcarConexion() {
+  if (!EL.vivo) return;
+  EL.vivo.classList.toggle('off', !S.conexion);
+  EL.vivo.lastChild.textContent = S.conexion ? 'En vivo' : 'Reconectando…';
+}
+
+const notasEl = new Map();
+const catDe = i => { const cs = S.tablero.categorias; return !cs.length ? '' : cs.some(c => c.k === i.k) ? i.k : cs[0].k; };
+function lista() {
+  let arr = [...S.ideas.values()];
+  if (S.filtro) arr = arr.filter(i => catDe(i) === S.filtro);
+  arr.sort(S.orden === 'votadas' ? (a, b) => (b.vs.length - a.vs.length) || (b.f - a.f) : (a, b) => b.f - a.f);
+  return arr;
+}
+
+function notaEl(i) {
+  let n = notasEl.get(i.id);
+  if (!n) {
+    const voto = h('button', { class: 'voto', type: 'button', onclick: () => votar(i.id) }, svg(IC.corazon), h('span'));
+    n = h('article', { class: 'nota', 'data-id': i.id },
+      h('div', { class: 'txt' }),
+      h('div', { class: 'pie' }, h('span', { class: 'autor' }), h('span', { class: 'tu', text: 'Tú', hidden: true }), h('span', { class: 'cuando' }), h('span', { class: 'esp' }), voto));
+    n._voto = voto;
+    notasEl.set(i.id, n);
+  }
+  const tb = S.tablero, cat = tb.categorias.find(c => c.k === catDe(i));
+  n.style.setProperty('--c', colorDe(cat ? cat.c : (tb.categorias.length ? 'amarillo' : colorLibre(i.id))));
+  n.style.setProperty('--giro', giro(i.id) + 'deg');
+  n.querySelector('.txt').textContent = i.x;
+  n.querySelector('.autor').textContent = i.a || 'Anónimo';
+  n.querySelector('.tu').hidden = i.c !== S.cid;
+  const cu = n.querySelector('.cuando'); cu.dataset.f = i.f; cu.textContent = hace(i.f);
+  n.classList.toggle('enviando', !!i._tmp);
+  n.classList.toggle('oculta', !!i.h);
+  n.setAttribute('aria-label', `Idea de ${i.a || 'una persona anónima'}${cat ? ', categoría ' + cat.n : ''}`);
+  const v = n._voto;
+  v.hidden = !tb.votos;
+  const mio = i.vs.includes(S.cid);
+  v.setAttribute('aria-pressed', String(mio));
+  v.setAttribute('aria-label', `${mio ? 'Quitar mi voto' : 'Votar esta idea'} (${i.vs.length} ${i.vs.length === 1 ? 'voto' : 'votos'})`);
+  v.lastChild.textContent = String(i.vs.length);
+  v.disabled = tb.estado === 'cerrado' || !!i._tmp;
+  // controles del facilitador
+  let acc = n.querySelector('.acc');
+  if (S.facil && !i._tmp) {
+    if (!acc) {
+      acc = h('div', { class: 'acc' },
+        h('button', { type: 'button', class: 'b-ocultar', onclick: () => ocultar(i.id) }),
+        h('button', { type: 'button', class: 'b-borrar', 'aria-label': 'Borrar idea', title: 'Borrar idea', onclick: e => borrar(i.id, e.currentTarget) }, svg(IC.basura)));
+      n.append(acc);
+    }
+    const bo = acc.querySelector('.b-ocultar');
+    bo.replaceChildren(svg(i.h ? IC.ojo : IC.ojoNo));
+    bo.setAttribute('aria-label', i.h ? 'Mostrar idea a los participantes' : 'Ocultar idea a los participantes');
+    bo.title = i.h ? 'Mostrar a los participantes' : 'Ocultar a los participantes';
+    let m = n.querySelector('.marca-oculta');
+    if (i.h && !m) n.append(h('span', { class: 'marca-oculta', text: 'Oculta para los participantes' }));
+    if (!i.h && m) m.remove();
+  } else if (acc) acc.remove();
+  return n;
+}
+const PALETA = ['amarillo', 'rosa', 'celeste', 'verde', 'lila', 'naranja'];
+const colorLibre = id => PALETA[Math.abs(Math.round(giro(id) * 10)) % PALETA.length];
+
+function pintarNotas(llegadas = new Set()) {
+  if (!S.tablero || !EL.pared) return;
+  const tb = S.tablero, arr = lista();
+  // contadores
+  const todas = [...S.ideas.values()];
+  const n = todas.length, gente = new Set(todas.map(i => i.c)).size;
+  EL.cuenta.textContent = n === 1 ? '1 idea' : `${n} ideas`;
+  EL.personas.textContent = gente === 1 ? '1 participante' : `${gente} participantes`;
+  if (EL.filtros) {
+    const cuenta = k => todas.filter(i => catDe(i) === k).length;
+    EL.filtros.replaceChildren(
+      h('button', { class: 'chip', type: 'button', 'aria-pressed': String(!S.filtro), onclick: () => { S.filtro = ''; pintarNotas(); } }, 'Todas ', h('span', { class: 'n', text: String(n) })),
+      ...tb.categorias.map(c => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(S.filtro === c.k), onclick: () => { S.filtro = S.filtro === c.k ? '' : c.k; pintarNotas(); } }, h('i', { style: `background:${colorDe(c.c)}` }), c.n, h('span', { class: 'n', text: String(cuenta(c.k)) }))));
+  }
+  // eliminar notas que ya no existen
+  for (const [id, el] of notasEl) if (!S.ideas.has(id)) { el.remove(); notasEl.delete(id); }
+  const porColumnas = tb.categorias.length > 1 && !S.filtro && matchMedia('(min-width: 900px)').matches;
+  let destino;
+  if (porColumnas) {
+    if (!EL.pared.classList.contains('columnas')) { EL.pared.className = 'columnas'; EL.pared.replaceChildren(); }
+    EL.pared.style.gridTemplateColumns = `repeat(${tb.categorias.length}, minmax(0,1fr))`;
+    if (EL.pared.children.length !== tb.categorias.length) {
+      EL.pared.replaceChildren(...tb.categorias.map(c => h('div', { class: 'col', 'data-k': c.k }, h('h3', null, h('i', { style: `background:${colorDe(c.c)}` }), h('span', { text: c.n }), h('span', { class: 'n' })), h('div', { class: 'pila' }))));
+    }
+    for (const c of tb.categorias) {
+      const col = EL.pared.querySelector(`.col[data-k="${CSS.escape(c.k)}"]`), pila = col.querySelector('.pila');
+      const items = arr.filter(i => catDe(i) === c.k);
+      col.querySelector('.n').textContent = String(items.length);
+      const els = items.map(notaEl);
+      if (!els.length) pila.replaceChildren(h('div', { class: 'vacio-col', text: 'Aún no hay ideas aquí' }));
+      else { pila.querySelector('.vacio-col')?.remove(); els.forEach((e, ix) => { if (pila.children[ix] !== e) pila.insertBefore(e, pila.children[ix] || null); }); while (pila.children.length > els.length) pila.lastChild.remove(); }
+    }
+    destino = EL.pared;
+  } else {
+    if (!EL.pared.classList.contains('pared')) { EL.pared.className = 'pared'; EL.pared.style.gridTemplateColumns = ''; EL.pared.replaceChildren(); }
+    const els = arr.map(notaEl);
+    if (!els.length) {
+      EL.pared.replaceChildren(h('div', { class: 'vacio' }, h('b', { text: S.filtro ? 'Todavía no hay ideas en esta categoría' : 'La pizarra está esperando la primera idea' }),
+        tb.estado === 'cerrado' ? 'El tablero está cerrado.' : 'Escribe la tuya abajo y aparecerá aquí para todos.'));
+    } else {
+      EL.pared.querySelector('.vacio')?.remove();
+      els.forEach((e, ix) => { if (EL.pared.children[ix] !== e) EL.pared.insertBefore(e, EL.pared.children[ix] || null); });
+      while (EL.pared.children.length > els.length) EL.pared.lastChild.remove();
+    }
+    destino = EL.pared;
+  }
+  for (const id of llegadas) { const e = notasEl.get(id); if (e) { e.classList.remove('nueva'); void e.offsetWidth; e.classList.add('nueva'); } }
+}
+let anchoAntes = innerWidth >= 900;
+addEventListener('resize', () => { const a = innerWidth >= 900; if (a !== anchoAntes) { anchoAntes = a; pintarNotas(); } });
+
+/* caja para escribir */
+function armarCaja() {
+  const previo = document.querySelector('.caja textarea')?.value || '';
+  document.querySelector('.caja')?.remove();
+  const tb = S.tablero;
+  document.body.classList.add('con-caja');
+  if (tb.estado === 'cerrado') {
+    document.body.append(h('div', { class: 'caja' }, h('div', { class: 'in' }, h('div', { class: 'cerrada' }, svg(IC.candado), 'El facilitador cerró el tablero. Puedes leer las ideas, pero ya no se pueden enviar ni votar.'))));
+    return;
+  }
+  if (tb.categorias.length && !tb.categorias.some(c => c.k === S.cat)) S.cat = tb.categorias[0].k;
+  const area = h('div', { class: 'area' });
+  const ta = h('textarea', { rows: 1, maxlength: CONFIG.limite, placeholder: 'Escribe tu idea…', 'aria-label': 'Tu idea' });
+  const cont = h('span', { class: 'contador', 'aria-hidden': 'true', text: `0/${CONFIG.limite}` });
+  area.append(ta, cont);
+  const colorCaja = () => { const c = tb.categorias.find(x => x.k === S.cat); area.style.setProperty('--c', colorDe(c ? c.c : 'amarillo')); };
+  colorCaja();
+  ta.value = previo;
+  const ajustar = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; const l = ta.value.length; cont.textContent = `${l}/${CONFIG.limite}`; cont.classList.toggle('casi', l > CONFIG.limite - 30); };
+  ta.addEventListener('input', ajustar);
+  const nombre = h('input', { class: 'nombre', maxlength: 40, placeholder: 'Tu nombre (opcional)', 'aria-label': 'Tu nombre, opcional', autocomplete: 'given-name' });
+  nombre.value = S.nombre;
+  nombre.addEventListener('change', () => { S.nombre = nombre.value.trim(); ls.set('li-nombre', S.nombre); });
+  const cats = tb.categorias.length ? h('div', { class: 'cats', role: 'group', 'aria-label': 'Categoría de tu idea' },
+    ...tb.categorias.map(c => h('button', { type: 'button', 'aria-pressed': String(S.cat === c.k), onclick: e => { S.cat = c.k; ls.set('li-cat', c.k); e.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); colorCaja(); ta.focus(); } }, h('i', { style: `background:${colorDe(c.c)}` }), c.n))) : null;
+  const btn = h('button', { class: 'btn enviar', type: 'submit', 'aria-label': 'Enviar idea' }, svg(IC.enviar), h('span', { text: 'Enviar' }));
+  const form = h('form', { onsubmit: e => { e.preventDefault(); enviar(ta, nombre, btn, ajustar); } },
+    h('div', { class: 'arriba' }, nombre, cats),
+    h('div', { class: 'escribe' }, area, btn));
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); form.requestSubmit(); } });
+  document.body.append(h('div', { class: 'caja' }, h('div', { class: 'in' }, form)));
+  if (previo) ajustar();
+}
+
+async function enviar(ta, nombre, btn, ajustar) {
+  const texto = ta.value.trim();
+  if (!texto) { aviso('Escribe tu idea antes de enviarla.'); ta.focus(); return; }
+  if (S.enviando) return;
+  S.enviando = true; btn.disabled = true;
+  S.nombre = nombre.value.trim(); ls.set('li-nombre', S.nombre);
+  const tmp = { id: 'tmp' + (++S.temp), x: texto, a: S.nombre, k: S.tablero.categorias.length ? S.cat : '', vs: [], f: Date.now(), c: S.cid, _tmp: true };
+  S.ideas.set(tmp.id, tmp); pintarNotas(new Set([tmp.id]));
+  ta.value = ''; ajustar();
+  try {
+    const r = await API.post({ a: 'idea', t: S.t, texto, autor: S.nombre, cat: tmp.k, cid: S.cid });
+    if (!r.ok) throw new Error(r.error);
+    S.ideas.delete(tmp.id); notasEl.get(tmp.id)?.remove(); notasEl.delete(tmp.id);
+    S.ideas.set(r.idea.id, r.idea); pintarNotas();
+    sondear();
+  } catch (x) {
+    S.ideas.delete(tmp.id); notasEl.get(tmp.id)?.remove(); notasEl.delete(tmp.id); pintarNotas();
+    if (!ta.value) { ta.value = texto; ajustar(); }
+    aviso(x.message && !/fetch|network|Failed/i.test(x.message) ? x.message : 'No se pudo enviar. Revisa tu internet y vuelve a tocar Enviar.');
+    if (/cerró/.test(x.message || '')) sondear(true);
+  } finally {
+    setTimeout(() => { S.enviando = false; btn.disabled = false; }, 600);
+    ta.focus();
+  }
+}
+
+async function votar(id) {
+  const i = S.ideas.get(id); if (!i || i._tmp) return;
+  const yo = !i.vs.includes(S.cid);
+  i.vs = yo ? [...i.vs, S.cid] : i.vs.filter(x => x !== S.cid);
+  const n = notaEl(i); n._voto.classList.remove('salta'); void n._voto.offsetWidth; if (yo) n._voto.classList.add('salta');
+  if (S.orden === 'votadas') pintarNotas();
+  try {
+    const r = await API.post({ a: 'voto', t: S.t, id, cid: S.cid });
+    if (!r.ok) throw new Error(r.error);
+  } catch (x) {
+    i.vs = yo ? i.vs.filter(c => c !== S.cid) : [...i.vs, S.cid]; notaEl(i); pintarNotas();
+    aviso(x.message && !/fetch|network|Failed/i.test(x.message) ? x.message : 'No se pudo guardar tu voto. Revisa tu internet.');
+  }
+}
+
+async function ocultar(id) {
+  const i = S.ideas.get(id); if (!i) return;
+  const oculta = !i.h; i.h = oculta; notaEl(i);
+  const r = await API.post({ a: 'ocultar', clave: S.clave, t: S.t, id, oculta }).catch(() => ({ ok: false, error: 'Sin conexión' }));
+  if (!r.ok) { i.h = !oculta; notaEl(i); aviso(r.error); }
+  else aviso(oculta ? 'Idea oculta: los participantes ya no la ven.' : 'Idea visible otra vez para todos.');
+}
+
+function borrar(id, b) {
+  if (!b.classList.contains('confirma')) {
+    b.classList.add('confirma'); b.replaceChildren('¿Borrar?'); b.setAttribute('aria-label', 'Confirmar: borrar idea');
+    setTimeout(() => { if (b.isConnected) { b.classList.remove('confirma'); b.replaceChildren(svg(IC.basura)); b.setAttribute('aria-label', 'Borrar idea'); } }, 3000);
+    return;
+  }
+  const i = S.ideas.get(id);
+  S.ideas.delete(id); pintarNotas();
+  API.post({ a: 'borrar', clave: S.clave, t: S.t, id }).then(r => { if (!r.ok) throw new Error(r.error); aviso('Idea borrada.'); }).catch(x => { if (i) { S.ideas.set(id, i); pintarNotas(); } aviso(x.message || 'No se pudo borrar.'); });
+}
+
+/* modo proyectar */
+function proyectar(on, silencio) {
+  document.body.classList.toggle('proyectar', !!on);
+  if (on) { try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch {} if (!silencio) aviso('Modo proyectar: comparte esta pantalla en tu videollamada.'); }
+  else if (document.fullscreenElement) { try { document.exitFullscreen(); } catch {} }
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('proyectar')) document.body.classList.remove('proyectar'); });
+
+/* simulador (solo modo demo) */
+const MUESTRAS = ['Crear rúbricas en minutos', 'Preguntas de repaso por nivel', 'Ideas para iniciar la clase', 'Adaptar lecturas para estudiantes con NEE', 'Generar casos para debatir en Estudios Sociales', 'Resumir documentos largos del currículo', 'Crear cuentos con los nombres de mis alumnos', 'Planificar la semana más rápido', 'Retroalimentación personalizada', 'Juegos para repasar vocabulario de inglés', 'Ejercicios de matemática con contexto real', 'Correos a padres de familia con buen tono'];
+const NOMBRES = ['Lucía', 'Jorge', '', 'María José', 'Andrés', '', 'Carmen', 'Pedro', 'Valeria', ''];
+let simT = null;
+function simular() {
+  if (simT) { clearInterval(simT); simT = null; aviso('Simulación detenida.'); return; }
+  aviso('Llegan ideas de participantes de prueba cada 2 segundos. Vuelve a tocar para detener.');
+  let k = 0;
+  simT = setInterval(async () => {
+    if (!S.t || k > 14) { clearInterval(simT); simT = null; return; }
+    const cats = S.tablero.categorias;
+    const cid = 'sim' + (k % 7);
+    if (k > 2 && Math.random() < .45 && S.ideas.size && S.tablero.votos) {
+      const ids = [...S.ideas.keys()].filter(x => !x.startsWith('tmp')); const id = ids[Math.floor(Math.random() * ids.length)];
+      await Demo.post({ a: 'voto', t: S.t, id, cid: 'sim' + Math.floor(Math.random() * 9) });
+    } else {
+      await Demo.post({ a: 'idea', t: S.t, texto: MUESTRAS[k % MUESTRAS.length], autor: NOMBRES[k % NOMBRES.length], cat: cats.length ? cats[k % cats.length].k : '', cid });
+    }
+    k++; sondear();
+  }, 2000);
+}
+addEventListener('storage', e => { if (e.key === Demo.k && S.t) sondear(); });
+
+if (DEMO) document.body.append(h('div', { class: 'demo', text: 'Modo demo: las ideas se guardan solo en este navegador' }));
+ruta();
+})();
+</script>
+</body>
+</html>
