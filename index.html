@@ -206,6 +206,35 @@ button{cursor:pointer}
 .cupo p{margin:0;flex-basis:100%;font-weight:500;font-size:13.5px;line-height:1.45}
 .vercl{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;font-weight:600;color:var(--tinta-2);cursor:pointer}
 .vercl input{width:18px;height:18px;accent-color:var(--marca)}
+.nota.revision{background:#C8102E;padding-top:38px;color:#fff}
+.nota.revision .txt,.nota.revision .autor{color:#C8102E;user-select:none}
+.nota.revision.vista .txt,.nota.revision.vista .autor{color:#fff;user-select:auto}
+.nota.revision .cuando{color:#fff}
+.nota.revision .voto{display:none}
+.nota.revision::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--equis) center/100% 100% no-repeat}
+.nota.revision.vista::after{opacity:.18}
+.nota.revision .marca-oculta,.nota.revision .rev{z-index:1}
+.nota.revision .marca-oculta{color:#fff;left:8px;top:9px;background:#7A0A1C;border-radius:99px;padding:3px 9px}
+.nota.revision .rev{position:relative}
+.nota.revision .rev button{background:#fff}
+.nota.revision .rev button.si{background:#2A2740}
+:root{--equis:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M4 4 96 96M96 4 4 96' stroke='white' stroke-width='9' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+/* aviso mientras se escribe */
+.escribe .area{isolation:isolate}
+.escribe textarea,.espejo{padding:2px;margin:0;letter-spacing:normal;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal}
+.espejo{position:absolute;left:14px;right:14px;top:12px;max-height:140px;overflow:hidden;pointer-events:none;font-family:var(--mano);font-size:22px;line-height:1.2;color:transparent}
+.espejo mark{background:#C8102E;color:#C8102E;border-radius:4px;box-shadow:0 0 0 2px #C8102E}
+.escribe .area.mal{background:#F2A3AE}
+.escribe .area.mal::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:var(--equis) center/100% 100% no-repeat;opacity:.6}
+.nombre.mal{background:#C8102E;color:#C8102E;border-color:#C8102E}
+.alerta-mal{display:flex;gap:9px;align-items:center;background:#C8102E;color:#fff;border-radius:12px;padding:10px 13px;margin-bottom:10px;font-size:14px;font-weight:700;line-height:1.35}
+.alerta-mal svg{width:22px;height:22px;flex:none}
+@media (max-width:560px){.espejo{font-size:20px}}
+.nota.revision{opacity:1;outline-color:var(--error)}
+.nota .rev{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.nota .rev button{border:0;border-radius:99px;padding:7px 12px;font-size:12.5px;font-weight:800;background:rgba(255,255,255,.75);color:var(--papel-txt)}
+.nota .rev button.si{background:var(--papel-txt);color:#fff}
+.dato.porrev{color:var(--error);font-weight:800}
 .privado{font-size:12px;font-weight:600;color:var(--tinta-2);line-height:1.35;padding:6px 4px 0}
 .nada{background:var(--sup);border:2px dashed var(--borde);border-radius:20px;padding:36px;text-align:left}
 .nada h3{margin:0 0 6px}
@@ -244,7 +273,7 @@ button{cursor:pointer}
 
 /* ---------- modo proyectar ---------- */
 .unete{display:none}
-body.proyectar .caja,body.proyectar .facil,body.proyectar .barra .codigo,body.proyectar .nota.oculta,body.proyectar .nota .acc{display:none}
+body.proyectar .caja,body.proyectar .facil,body.proyectar .barra .codigo,body.proyectar .nota.oculta,body.proyectar .porrev,body.proyectar .nota .acc{display:none}
 body.proyectar .unete{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--tinta);color:var(--fondo);border-radius:18px;padding:14px 20px;margin:4px 0 20px}
 body.proyectar .unete .t{font-size:18px;font-weight:600}
 body.proyectar .unete .t b{font-weight:800}
@@ -331,6 +360,7 @@ const IC = {
   luna: '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',
   llave: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>',
   volver: '<path d="M15 18 9 12l6-6"/>',
+  listo: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>',
   bajar: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   varita: '<path d="M15 4V2M15 10V8M11 6H9M21 6h-2M18 3l-1.5 1.5M18 9l-1.5-1.5M3 21l11-11"/>'
 };
@@ -452,7 +482,7 @@ const S = {
   nombre: ls.get('li-nombre', ''),
   clave: ls.get('li-clave', '') || '',
   t: null, tablero: null, ideas: new Map(), v: null, primera: true, error: null,
-  orden: 'recientes', filtro: '', cat: ls.get('li-cat', ''), facil: false, quieto: 0,
+  orden: 'recientes', filtro: '', cat: ls.get('li-cat', ''), facil: false, quieto: 0, mia: 'no', cajaDe: '', pal: [],
   enviando: false, conexion: true, temp: 0, gen: 0
 };
 const app = $('#app'), capa = $('#capa');
@@ -621,6 +651,7 @@ function editor(t) {
   const preg = h('textarea', { class: 'campo', rows: 2, maxlength: 200, placeholder: '¿Qué te gustaría que la IA hiciera por ti en el aula?', 'aria-label': 'Pregunta del tablero' });
   preg.value = t ? t.pregunta : '';
   const votos = h('input', { type: 'checkbox', role: 'switch' }); votos.checked = t ? t.votos : true;
+  const una = h('input', { type: 'checkbox', role: 'switch' }); una.checked = t ? !!t.una : true;
   const caja = h('div');
   const libre = () => Object.keys(COLORES).find(c => !cats.some(x => x.c === c)) || 'amarillo';
   function pintar() {
@@ -641,7 +672,7 @@ function editor(t) {
     const categorias = cats.map((c, i) => ({ k: c.k, n: c.n.trim() || `Categoría ${i + 1}`, c: c.c }));
     btn.disabled = true;
     try {
-      const r = await API.post(t ? { a: 'editar', clave: S.clave, t: t.id, pregunta: preg.value.trim(), categorias, votos: votos.checked } : { a: 'crear', clave: S.clave, pregunta: preg.value.trim(), categorias, votos: votos.checked });
+      const r = await API.post(t ? { a: 'editar', clave: S.clave, t: t.id, pregunta: preg.value.trim(), categorias, votos: votos.checked, una: una.checked } : { a: 'crear', clave: S.clave, pregunta: preg.value.trim(), categorias, votos: votos.checked, una: una.checked });
       if (!r.ok) throw new Error(r.error);
       cerrarVentana();
       if (t) { aviso('Cambios guardados.'); sondear(true); }
@@ -652,6 +683,7 @@ function editor(t) {
     h('p', { class: 'sub', text: 'Escribe la pregunta como la dirías en voz alta. Si quieres ordenar las ideas, agrega hasta 4 categorías.' }),
     h('label', { class: 'l', text: 'Pregunta' }), preg,
     h('label', { class: 'l', text: 'Categorías (opcional)' }), caja,
+    h('label', { class: 'interruptor' }, una, 'Una sola respuesta por persona'),
     h('label', { class: 'interruptor' }, votos, 'Permitir votar las ideas con un corazón'),
     err, h('div', { class: 'pie-v' }, h('button', { class: 'btn sec', type: 'button', text: 'Cancelar', onclick: cerrarVentana }), btn)), { ancho: 620 });
 }
@@ -671,7 +703,7 @@ let sondeoT = null, relojT = null;
 function pararSondeo() { clearTimeout(sondeoT); sondeoT = null; clearInterval(relojT); relojT = null; }
 
 function abrirTablero(t) {
-  S.t = t; S.tablero = null; S.ideas = new Map(); S.v = null; S.primera = true; S.error = null; S.filtro = ''; S.reintentos = 0; S.quieto = 0;
+  S.t = t; S.tablero = null; S.ideas = new Map(); S.v = null; S.primera = true; S.error = null; S.filtro = ''; S.reintentos = 0; S.quieto = 0; S.mia = 'no'; S.cajaDe = '';
   notasEl.clear(); EL = {};
   S.facil = !!S.clave;
   app.replaceChildren(h('section', { class: 'tablero' }, h('p', { style: 'color:var(--tinta-2);font-weight:600;padding:30px 0', text: 'Abriendo el tablero…' })));
@@ -723,17 +755,36 @@ function sinConexion() {
 
 function recibir(r) {
   S.v = r.v;
-  const antes = S.tablero ? JSON.stringify([S.tablero.pregunta, S.tablero.categorias, S.tablero.votos, S.tablero.estado, S.facilPintado]) : '';
+  if (r.pal) S.pal = r.pal.map(x => ({ p: x.replace(/\*$/, ''), raiz: x.slice(-1) === '*' }));
+  const antes = S.tablero ? JSON.stringify([S.tablero.pregunta, S.tablero.categorias, S.tablero.votos, S.tablero.estado, S.tablero.una, S.facilPintado]) : '';
   S.tablero = r.tablero;
   const nuevos = new Map(r.ideas.map(i => [i.id, i]));
   // conservar las ideas propias que aún se están enviando
   for (const [id, i] of S.ideas) if (i._tmp && !nuevos.has(id)) nuevos.set(id, i);
   const llegadas = S.primera ? new Set() : new Set([...nuevos.keys()].filter(id => !S.ideas.has(id)));
   S.ideas = nuevos;
-  const ahora = JSON.stringify([r.tablero.pregunta, r.tablero.categorias, r.tablero.votos, r.tablero.estado, S.facil]);
+  const ahora = JSON.stringify([r.tablero.pregunta, r.tablero.categorias, r.tablero.votos, r.tablero.estado, r.tablero.una, S.facil]);
   if (!$('.tablero .pared, .tablero .columnas') || antes !== ahora) armarTablero();
   pintarNotas(llegadas);
   S.primera = false;
+  const malas = [...llegadas].filter(id => { const i = S.ideas.get(id); return i && i.h && i.m; }).length;
+  if (malas && S.facil && !document.body.classList.contains('proyectar')) aviso(malas === 1 ? 'Llegó una respuesta inapropiada. No se publicó.' : `Llegaron ${malas} respuestas inapropiadas. No se publicaron.`);
+  revisarMia();
+}
+
+/* una sola respuesta por persona */
+const marcaYa = t => 'li-ya-' + t;
+function respondi() {
+  if (!S.tablero || !S.tablero.una) return '';
+  if ([...S.ideas.values()].some(i => i.c === S.cid && !i._tmp && !i.h)) return 'publicada';
+  return S.mia === 'no' ? '' : S.mia;
+}
+async function revisarMia() {
+  const t = S.t;
+  if (S.tablero.una && ls.get(marcaYa(t), 0) && ![...S.ideas.values()].some(i => i.c === S.cid && !i._tmp)) {
+    try { const r = await API.post({ a: 'mia', t, cid: S.cid }); if (t !== S.t) return; if (r.ok) { S.mia = r.estado; if (r.estado === 'no') ls.del(marcaYa(t)); } } catch {}
+  } else S.mia = 'no';
+  if (S.t === t && S.tablero && S.cajaDe !== respondi() && !S.enviando) armarCaja();
 }
 
 let EL = {};
@@ -745,6 +796,7 @@ function armarTablero() {
   EL.vivo = h('span', { class: 'vivo' }, h('i'), h('span', { text: 'En vivo' }));
   EL.cuenta = h('span', { class: 'dato' });
   EL.personas = h('span', { class: 'dato' });
+  EL.porrev = h('span', { class: 'dato porrev', hidden: true });
   const orden = !tb.votos ? null : h('div', { class: 'seg', role: 'group', 'aria-label': 'Ordenar ideas' },
     ...[['recientes', 'Recientes'], ['votadas', 'Más votadas']].filter(([k]) => k !== 'votadas' || tb.votos).map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(S.orden === k), text: n, onclick: e => { S.orden = k; e.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); pintarNotas(); } })));
   if (!tb.votos) S.orden = 'recientes';
@@ -769,7 +821,7 @@ function armarTablero() {
     facil, unete,
     h('div', { class: 'cabeza' },
       h('div', { class: 'preg' }, h('h1', { text: tb.pregunta }),
-        h('div', { class: 'estado' }, EL.vivo, tb.docente ? h('span', { class: 'dato', style: 'font-weight:800;color:var(--marca)', text: `Tablero de ${tb.docente}` }) : null, EL.cuenta, EL.personas, tb.estado === 'cerrado' ? h('span', { class: 'cerrado-aviso' }, 'Tablero cerrado') : null)),
+        h('div', { class: 'estado' }, EL.vivo, tb.docente ? h('span', { class: 'dato', style: 'font-weight:800;color:var(--marca)', text: `Tablero de ${tb.docente}` }) : null, EL.cuenta, EL.personas, EL.porrev, tb.estado === 'cerrado' ? h('span', { class: 'cerrado-aviso' }, 'Tablero cerrado') : null)),
       h('div', { class: 'controles' }, orden)),
     EL.filtros, EL.pared));
   armarCaja();
@@ -784,7 +836,7 @@ function tablaIdeas() {
   const celda = x => { x = String(x ?? ''); if (/^[=+\-@\t]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
   const cats = S.tablero.categorias;
   const filas = [['Idea', 'Autor', ...(cats.length ? ['Categoría'] : []), 'Votos', 'Fecha', 'Oculta']];
-  for (const i of [...S.ideas.values()].filter(x => !x._tmp).sort((a, b) => a.f - b.f)) filas.push([i.x, i.a || 'Anónimo', ...(cats.length ? [(cats.find(c => c.k === catDe(i)) || {}).n] : []), i.vs.length, new Date(i.f).toLocaleString('es-EC'), i.h ? 'Sí' : 'No']);
+  for (const i of [...S.ideas.values()].filter(x => !x._tmp).sort((a, b) => a.f - b.f)) filas.push([i.x, i.a || 'Anónimo', ...(cats.length ? [(cats.find(c => c.k === catDe(i)) || {}).n] : []), i.vs.length, new Date(i.f).toLocaleString('es-EC'), i.h ? (i.m ? 'En revisión' : 'Sí') : 'No']);
   return '\ufeff' + filas.map(f => f.map(celda).join(';')).join('\r\n');
 }
 function descargar() {
@@ -829,7 +881,7 @@ function notaEl(i) {
   const cu = n.querySelector('.cuando'); cu.dataset.f = i.f; cu.textContent = hace(i.f);
   n.classList.toggle('enviando', !!i._tmp);
   n.classList.toggle('oculta', !!i.h);
-  n.setAttribute('aria-label', `Idea de ${i.a || 'una persona anónima'}${cat ? ', categoría ' + cat.n : ''}`);
+  n.setAttribute('aria-label', `Idea de ${i.h && i.m ? 'alguien, en revisión' : i.a || 'una persona anónima'}${cat ? ', categoría ' + cat.n : ''}`);
   const v = n._voto;
   v.hidden = !tb.votos;
   const mio = i.vs.includes(S.cid);
@@ -851,7 +903,18 @@ function notaEl(i) {
     bo.setAttribute('aria-label', i.h ? 'Mostrar idea a los participantes' : 'Ocultar idea a los participantes');
     bo.title = i.h ? 'Mostrar a los participantes' : 'Ocultar a los participantes';
     let m = n.querySelector('.marca-oculta');
-    if (i.h && !m) n.append(h('span', { class: 'marca-oculta', text: 'Oculta para los participantes' }));
+    const enRev = !!(i.h && i.m);
+    acc.hidden = enRev;
+    n.classList.toggle('revision', enRev);
+    let bar = n.querySelector('.rev');
+    if (enRev && !bar) n.append(h('div', { class: 'rev' },
+      h('button', { type: 'button', text: 'Ver', onclick: e => { const v = n.classList.toggle('vista'); e.currentTarget.textContent = v ? 'Tapar' : 'Ver'; } }),
+      h('button', { type: 'button', class: 'si', text: 'Publicar', onclick: () => ocultar(i.id) }),
+      h('button', { type: 'button', text: 'Borrar', onclick: () => confirmar('¿Borrar esta respuesta?', 'No se publicará, y esa persona podrá enviar otra.', async () => { const x = await API.post({ a: 'borrar', clave: S.clave, t: S.t, id: i.id }); aviso(x.ok ? 'Respuesta borrada.' : x.error); sondear(true); }, 'Borrar', true) })));
+    if (!enRev && bar) { bar.remove(); n.classList.remove('vista'); }
+    n.querySelector('.txt').setAttribute('aria-hidden', String(enRev && !n.classList.contains('vista')));
+    if (i.h && !m) n.append(h('span', { class: 'marca-oculta' })), m = n.querySelector('.marca-oculta');
+    if (m) m.textContent = enRev ? 'Inapropiada · no publicada' : 'Oculta para los participantes';
     if (!i.h && m) m.remove();
   } else if (acc) acc.remove();
   return n;
@@ -864,11 +927,12 @@ function pintarNotas(llegadas = new Set()) {
   const tb = S.tablero, arr = lista();
   // contadores
   const todas = [...S.ideas.values()];
-  const n = todas.length, gente = new Set(todas.map(i => i.c)).size;
+  const vis = todas.filter(i => !i.h), n = vis.length, gente = new Set(vis.map(i => i.c)).size, rev = todas.filter(i => i.h && i.m).length;
+  EL.porrev.hidden = !rev; EL.porrev.textContent = rev === 1 ? '1 por revisar' : `${rev} por revisar`;
   EL.cuenta.textContent = n === 1 ? '1 idea' : `${n} ideas`;
   EL.personas.textContent = gente === 1 ? '1 participante' : `${gente} participantes`;
   if (EL.filtros) {
-    const cuenta = k => todas.filter(i => catDe(i) === k).length;
+    const cuenta = k => vis.filter(i => catDe(i) === k).length;
     EL.filtros.replaceChildren(
       h('button', { class: 'chip', type: 'button', 'aria-pressed': String(!S.filtro), onclick: () => { S.filtro = ''; pintarNotas(); } }, 'Todas ', h('span', { class: 'n', text: String(n) })),
       ...tb.categorias.map(c => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(S.filtro === c.k), onclick: () => { S.filtro = S.filtro === c.k ? '' : c.k; pintarNotas(); } }, h('i', { style: `background:${colorDe(c.c)}` }), c.n, h('span', { class: 'n', text: String(cuenta(c.k)) }))));
@@ -886,7 +950,7 @@ function pintarNotas(llegadas = new Set()) {
     for (const c of tb.categorias) {
       const col = EL.pared.querySelector(`.col[data-k="${CSS.escape(c.k)}"]`), pila = col.querySelector('.pila');
       const items = arr.filter(i => catDe(i) === c.k);
-      col.querySelector('.n').textContent = String(items.length);
+      col.querySelector('.n').textContent = String(items.filter(i => !i.h).length);
       const els = items.map(notaEl);
       if (!els.length) pila.replaceChildren(h('div', { class: 'vacio-col', text: 'Aún no hay ideas aquí' }));
       else { pila.querySelector('.vacio-col')?.remove(); els.forEach((e, ix) => { if (pila.children[ix] !== e) pila.insertBefore(e, pila.children[ix] || null); }); while (pila.children.length > els.length) pila.lastChild.remove(); }
@@ -910,6 +974,52 @@ function pintarNotas(llegadas = new Set()) {
 let anchoAntes = innerWidth >= 900;
 addEventListener('resize', () => { const a = innerWidth >= 900; if (a !== anchoAntes) { anchoAntes = a; pintarNotas(); } });
 
+/* detector de palabras ofensivas: es el mismo del servidor (Codigo.gs), que siempre tiene la última palabra */
+function aplanar(s, uno) {
+  return String(s || '').toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'ñ')
+    .replace(/[@4]/g, 'a').replace(/3/g, 'e').replace(/[1!|]/g, uno).replace(/0/g, 'o').replace(/[5$]/g, 's').replace(/7/g, 't')
+    .replace(/([a-zñ])\1+/g, '$1');
+}
+function esOfensivo(texto) {
+  const lista = S.pal;
+  return ['i', 'l'].some(uno => {
+    const plano = aplanar(texto, uno);
+    const palabras = plano.split(/[^a-zñ*]+/).filter(Boolean);
+    const frase = ' ' + palabras.join(' ') + ' ';
+    // letras sueltas: "p u t a" o "p.u.t.a"
+    const sueltas = (frase.match(/(?: [a-zñ](?= )){3,}/g) || []).map(x => aplanar(x.replace(/ /g, ''), uno));
+    const todas = palabras.concat(sueltas);
+    return lista.some(({ p, raiz }) => {
+      if (p.indexOf(' ') > 0) return frase.indexOf(' ' + p + ' ') >= 0;
+      return todas.some(w => {
+        const patron = w.replace(/^\*+|\*+$/g, '');
+        if (patron.indexOf('*') > 0) { // "p*ta": el asterisco reemplaza una letra
+          if (patron.replace(/\*/g, '').length < 3) return false;
+          return coincide(p, new RegExp('^' + patron.replace(/\*/g, '[a-zñ]') + (raiz ? '' : '$')), raiz, patron);
+        }
+        return raiz ? patron.indexOf(p) === 0 : patron === p || patron === p + 's' || patron === p + 'es';
+      });
+    });
+  });
+}
+function coincide(p, re, raiz, patron) {
+  if (!raiz) return re.test(p);
+  if (patron.length < p.length) return false;
+  return new RegExp('^' + patron.slice(0, p.length).replace(/\*/g, '[a-zñ]') + '$').test(p);
+}
+/** Devuelve los tramos [inicio, fin] del texto que se deben tapar. */
+function tramosMal(txt) {
+  if (!S.pal.length || !esOfensivo(txt)) return [];
+  const fichas = [...txt.matchAll(/\S+/g)].map(m => [m.index, m.index + m[0].length]), malos = [];
+  for (let largo = 1; largo <= 12 && largo <= fichas.length; largo++) for (let i = 0; i + largo <= fichas.length; i++) {
+    const a = fichas[i][0], b = fichas[i + largo - 1][1];
+    if (malos.some(([x, y]) => x >= a && y <= b)) continue; // ya hay un tramo más corto adentro
+    if (esOfensivo(txt.slice(a, b))) malos.push([a, b]);
+  }
+  if (!malos.length) malos.push([0, txt.length]);
+  return malos.sort((p, q) => p[0] - q[0]);
+}
+
 /* caja para escribir */
 function armarCaja() {
   const previo = document.querySelector('.caja textarea')?.value || '';
@@ -920,29 +1030,58 @@ function armarCaja() {
     document.body.append(h('div', { class: 'caja' }, h('div', { class: 'in' }, h('div', { class: 'cerrada' }, svg(IC.candado), 'El facilitador cerró el tablero. Puedes leer las ideas, pero ya no se pueden enviar ni votar.'))));
     return;
   }
+  S.cajaDe = respondi();
+  if (S.cajaDe) {
+    const txt = S.cajaDe === 'revision' ? 'Recibimos tu respuesta. El facilitador la revisará antes de publicarla.' : S.cajaDe === 'oculta' ? 'Ya enviaste tu respuesta en este tablero.' : tb.votos ? '¡Gracias! Tu respuesta ya está en la pizarra. Ahora puedes votar las que más te gusten.' : '¡Gracias! Tu respuesta ya está en la pizarra.';
+    document.body.append(h('div', { class: 'caja' }, h('div', { class: 'in' }, h('div', { class: 'cerrada', role: 'status' }, svg(IC.listo), txt))));
+    return;
+  }
   if (tb.categorias.length && !tb.categorias.some(c => c.k === S.cat)) S.cat = tb.categorias[0].k;
   const area = h('div', { class: 'area' });
-  const ta = h('textarea', { rows: 1, maxlength: CONFIG.limite, placeholder: 'Escribe tu idea…', 'aria-label': 'Tu idea' });
+  const ta = h('textarea', { rows: 1, maxlength: CONFIG.limite, placeholder: tb.una ? 'Escribe tu respuesta…' : 'Escribe tu idea…', 'aria-label': 'Tu idea' });
   const cont = h('span', { class: 'contador', 'aria-hidden': 'true', text: `0/${CONFIG.limite}` });
-  area.append(ta, cont);
+  const espejo = h('div', { class: 'espejo', 'aria-hidden': 'true' });
+  area.append(ta, espejo, cont);
   const colorCaja = () => { const c = tb.categorias.find(x => x.k === S.cat); area.style.setProperty('--c', colorDe(c ? c.c : 'amarillo')); };
   colorCaja();
   ta.value = previo;
   const ajustar = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; const l = ta.value.length; cont.textContent = `${l}/${CONFIG.limite}`; cont.classList.toggle('casi', l > CONFIG.limite - 30); };
-  ta.addEventListener('input', ajustar);
+  const alerta = h('div', { class: 'alerta-mal', role: 'alert', hidden: true });
+  let esperaMal = null;
+  const pintarMal = malos => {
+    const t = ta.value, trozos = []; let k = 0;
+    for (const [a, b] of malos) { if (a < k) continue; trozos.push(t.slice(k, a), h('mark', { text: t.slice(a, b) })); k = b; }
+    espejo.replaceChildren(...trozos, t.slice(k)); espejo.scrollTop = ta.scrollTop;
+    const nomMal = S.pal.length > 0 && esOfensivo(nombre.value);
+    area.classList.toggle('mal', malos.length > 0); nombre.classList.toggle('mal', nomMal);
+    const hay = malos.length > 0 || nomMal;
+    if (hay && alerta.hidden) alerta.replaceChildren(svg(IC.x), h('span', { text: 'Lenguaje inapropiado. Corrígelo antes de enviar: si lo envías así, no se publicará y el facilitador lo sabrá.' }));
+    alerta.hidden = !hay;
+  };
+  const vigilar = () => {
+    clearTimeout(esperaMal);
+    const malos = tramosMal(ta.value), fin = ta.value.length;
+    // si la palabra aún se está escribiendo, espera un instante, porque puede terminar siendo otra
+    if (malos.length && !area.classList.contains('mal') && malos.every(([, b]) => b === fin)) esperaMal = setTimeout(() => pintarMal(tramosMal(ta.value)), 450);
+    else pintarMal(malos);
+  };
+  ta.addEventListener('input', () => { ajustar(); vigilar(); });
+  ta.addEventListener('scroll', () => { espejo.scrollTop = ta.scrollTop; });
   const nombre = h('input', { class: 'nombre', maxlength: 40, placeholder: 'Tu nombre (opcional)', 'aria-label': 'Tu nombre, opcional', autocomplete: 'given-name' });
   nombre.value = S.nombre;
+  nombre.addEventListener('input', vigilar);
   nombre.addEventListener('change', () => { S.nombre = nombre.value.trim(); ls.set('li-nombre', S.nombre); });
   const cats = tb.categorias.length ? h('div', { class: 'cats', role: 'group', 'aria-label': 'Categoría de tu idea' },
     ...tb.categorias.map(c => h('button', { type: 'button', 'aria-pressed': String(S.cat === c.k), onclick: e => { S.cat = c.k; ls.set('li-cat', c.k); e.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); colorCaja(); ta.focus(); } }, h('i', { style: `background:${colorDe(c.c)}` }), c.n))) : null;
   const btn = h('button', { class: 'btn enviar', type: 'submit', 'aria-label': 'Enviar idea' }, svg(IC.enviar), h('span', { text: 'Enviar' }));
-  const form = h('form', { onsubmit: e => { e.preventDefault(); enviar(ta, nombre, btn, ajustar); } },
+  const form = h('form', { onsubmit: e => { e.preventDefault(); clearTimeout(esperaMal); enviar(ta, nombre, btn, () => { ajustar(); vigilar(); }); } },
+    alerta,
     h('div', { class: 'arriba' }, nombre, cats),
     h('div', { class: 'escribe' }, area, btn),
-    h('div', { class: 'privado', text: 'Todo el grupo lee lo que escribes. No pongas datos personales ni nombres completos de estudiantes.' }));
+    h('div', { class: 'privado', text: (tb.una ? 'Solo puedes enviar una respuesta. ' : '') + 'Todo el grupo lee lo que escribes. No pongas datos personales ni nombres completos de estudiantes.' }));
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); form.requestSubmit(); } });
   document.body.append(h('div', { class: 'caja' }, h('div', { class: 'in' }, form)));
-  if (previo) ajustar();
+  if (previo) { ajustar(); vigilar(); }
 }
 
 async function enviar(ta, nombre, btn, ajustar) {
@@ -958,16 +1097,20 @@ async function enviar(ta, nombre, btn, ajustar) {
     const r = await API.post({ a: 'idea', t: S.t, texto, autor: S.nombre, cat: tmp.k, cid: S.cid });
     if (!r.ok) throw new Error(r.error);
     S.ideas.delete(tmp.id); notasEl.get(tmp.id)?.remove(); notasEl.delete(tmp.id);
-    S.ideas.set(r.idea.id, r.idea); pintarNotas();
+    ls.set(marcaYa(S.t), 1);
+    if (r.revision) { S.mia = 'revision'; pintarNotas(); aviso(S.tablero.una ? 'Tu respuesta quedó en revisión.' : 'Tu idea quedó en revisión. El facilitador decidirá si se publica.'); }
+    else { S.ideas.set(r.idea.id, r.idea); pintarNotas(); }
+    if (respondi()) armarCaja();
     sondear();
   } catch (x) {
     S.ideas.delete(tmp.id); notasEl.get(tmp.id)?.remove(); notasEl.delete(tmp.id); pintarNotas();
     if (!ta.value) { ta.value = texto; ajustar(); }
     aviso(x.message && !/fetch|network|Failed/i.test(x.message) ? x.message : 'No se pudo enviar. Revisa tu internet y vuelve a tocar Enviar.');
+    if (/^Ya enviaste/.test(x.message || '')) { ls.set(marcaYa(S.t), 1); setTimeout(revisarMia, 700); }
     if (/cerró/.test(x.message || '')) sondear(true);
   } finally {
     setTimeout(() => { S.enviando = false; btn.disabled = false; }, 600);
-    ta.focus();
+    if (ta.isConnected) ta.focus();
   }
 }
 
@@ -988,10 +1131,10 @@ async function votar(id) {
 
 async function ocultar(id) {
   const i = S.ideas.get(id); if (!i) return;
-  const oculta = !i.h; i.h = oculta; notaEl(i);
+  const oculta = !i.h, revisada = !oculta && i.m; i.h = oculta; notaEl(i); pintarNotas();
   const r = await API.post({ a: 'ocultar', clave: S.clave, t: S.t, id, oculta }).catch(() => ({ ok: false, error: 'Sin conexión' }));
-  if (!r.ok) { i.h = !oculta; notaEl(i); aviso(r.error); }
-  else aviso(oculta ? 'Idea oculta: los participantes ya no la ven.' : 'Idea visible otra vez para todos.');
+  if (!r.ok) { i.h = !oculta; notaEl(i); pintarNotas(); aviso(r.error); }
+  else aviso(oculta ? 'Idea oculta: los participantes ya no la ven.' : revisada ? 'Respuesta publicada.' : 'Idea visible otra vez para todos.');
 }
 
 function borrar(id, b) {
